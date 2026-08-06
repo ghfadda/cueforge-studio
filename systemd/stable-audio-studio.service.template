@@ -1,0 +1,15 @@
+[Unit]
+Description=CueForge Studio local web application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=-%h/.config/stable-audio-studio.env
+ExecStart=__PYTHON__ __APP_DIR__/app.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

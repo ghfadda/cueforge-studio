@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stable Audio Studio"
+  short_description: "创建专业 Stable Audio 提示词并直接提交本机批量生成任务"
+  default_prompt: "Use $stable-audio-studio to create and generate a game-audio asset locally."

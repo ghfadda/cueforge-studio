@@ -1,0 +1,2278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CueForge Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0d11;
+      --panel: #12161c;
+      --panel-2: #1a2029;
+      --line: #262e3a;
+      --line-soft: #1f2530;
+      --text: #eef2f7;
+      --muted: #8b96a5;
+      --green: #3ddc97;
+      --green-dark: #14362a;
+      --amber: #e7b75d;
+      --red: #ed7777;
+      --accent-glow: rgba(61, 220, 151, .16);
+      --radius: 10px;
+      --radius-sm: 8px;
+    }
+    * { box-sizing: border-box; }
+    ::selection { background: rgba(61, 220, 151, .28); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a3341; border-radius: 6px; border: 2px solid var(--bg); }
+    ::-webkit-scrollbar-thumb:hover { background: #3a4556; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(1100px 480px at 12% -10%, rgba(61, 220, 151, .07), transparent 60%),
+        radial-gradient(900px 420px at 88% -12%, rgba(88, 130, 250, .08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font: 14px/1.55 Inter, "Segoe UI", system-ui, sans-serif;
+      letter-spacing: .1px;
+    }
+    button, input, select, textarea { font: inherit; letter-spacing: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      height: 62px;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px;
+      background: rgba(13, 16, 21, .82);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-start { display: flex; align-items: center; gap: 26px; min-width: 0; }
+    .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .brand strong {
+      font-size: 17px;
+      font-weight: 700;
+      background: linear-gradient(92deg, #eafff4 10%, var(--green) 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand span { color: var(--muted); font-size: 12px; }
+    .app-tabs { display: flex; align-items: stretch; align-self: stretch; gap: 2px; }
+    .app-tabs button { min-width: 78px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .app-tabs button:hover { color: var(--text); }
+    .app-tabs button.active { color: var(--green); border-bottom-color: var(--green); }
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px rgba(231, 183, 93, .7); }
+    .dot.online { background: var(--green); box-shadow: 0 0 8px rgba(61, 220, 151, .8); }
+    main {
+      width: min(1320px, 100%);
+      margin: 0 auto;
+      padding: 26px 24px 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr);
+      gap: 22px;
+    }
+    .panel {
+      border: 1px solid var(--line-soft);
+      background: linear-gradient(180deg, #141920, var(--panel) 22%);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, .35);
+    }
+    .panel-head {
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line-soft);
+      background: rgba(255, 255, 255, .015);
+    }
+    .panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .3px; }
+    .panel-body { padding: 20px; }
+    .field { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 7px; color: #c3ccd9; font-size: 12px; font-weight: 600; letter-spacing: .2px; }
+    input, select, textarea {
+      width: 100%;
+      color: var(--text);
+      background: #0d1117;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    input, select { height: 38px; padding: 0 12px; }
+    input:hover, select:hover, textarea:hover { border-color: #334051; }
+    textarea { min-height: 132px; resize: vertical; padding: 10px 12px; line-height: 1.6; }
+    textarea.negative { min-height: 76px; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      background: #0e141b;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    details { border-top: 1px solid var(--line-soft); margin: 6px -20px 0; padding: 0 20px; }
+    summary { padding: 15px 0; color: #c3ccd9; cursor: pointer; font-weight: 600; transition: color .15s ease; }
+    summary:hover { color: var(--text); }
+    .actions { display: flex; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+    .primary, .secondary {
+      min-height: 42px;
+      border-radius: var(--radius-sm);
+      padding: 0 18px;
+      border: 1px solid transparent;
+      font-weight: 650;
+      transition: transform .12s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease, filter .15s ease;
+    }
+    .primary {
+      flex: 1;
+      color: #04140c;
+      background: linear-gradient(180deg, #52e6a6, #2ecb85);
+      box-shadow: 0 4px 16px rgba(61, 220, 151, .22);
+    }
+    .primary:hover { filter: brightness(1.07); box-shadow: 0 6px 20px rgba(61, 220, 151, .3); transform: translateY(-1px); }
+    .primary:active { transform: translateY(0); }
+    .primary:disabled { background: #2c4a3c; color: #8fa79a; cursor: default; box-shadow: none; transform: none; filter: none; }
+    .secondary { color: var(--text); background: var(--panel-2); border-color: var(--line); }
+    .secondary:hover { border-color: #3a4656; background: #202735; }
+    .secondary:active { transform: translateY(1px); }
+    .output-shell { min-height: 460px; display: flex; flex-direction: column; }
+    .empty {
+      flex: 1;
+      min-height: 320px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      padding: 30px;
+    }
+    .result { display: none; padding: 20px; }
+    .result.show { display: block; }
+    .result audio { width: 100%; height: 48px; margin: 8px 0 18px; border-radius: var(--radius-sm); }
+    .spectrum { width: 100%; aspect-ratio: 4 / 1; display: block; margin-bottom: 18px; background: #0c1015; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--line-soft);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .meta div { background: var(--panel-2); padding: 11px 13px; min-width: 0; }
+    .meta small { display: block; color: var(--muted); font-size: 11px; }
+    .meta strong { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .download {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      text-decoration: none;
+      background: var(--panel-2);
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .download:hover { border-color: #3a4656; background: #202735; }
+    .progress { display: none; padding: 20px; }
+    .progress.show { display: block; }
+    .progress-bar { height: 6px; background: #1c232d; overflow: hidden; border-radius: 4px; margin: 12px 0; }
+    .progress-bar span {
+      display: block;
+      height: 100%;
+      width: 35%;
+      background: linear-gradient(90deg, #2ecb85, #7df0bd);
+      border-radius: 4px;
+      box-shadow: 0 0 10px rgba(61, 220, 151, .5);
+      animation: move 1.1s infinite ease-in-out;
+    }
+    @keyframes move { from { transform: translateX(-110%); } to { transform: translateX(320%); } }
+    .message { min-height: 20px; margin-top: 12px; color: var(--muted); }
+    .message.error { color: var(--red); }
+    .preset-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    .preset {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: #c3ccd9;
+      border-radius: 999px;
+      min-height: 32px;
+      padding: 0 14px;
+      transition: border-color .15s ease, color .15s ease, background .15s ease;
+    }
+    .preset:hover { border-color: var(--green); color: #d8ffe9; background: #17251f; }
+    .mode-switch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px; margin-bottom: 16px; background: #0d1117; border: 1px solid var(--line-soft); border-radius: 10px; }
+    .mode-switch button { min-height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-weight: 600; transition: background .15s ease, color .15s ease; }
+    .mode-switch button:hover { color: var(--text); }
+    .mode-switch button.active { background: linear-gradient(180deg, #232b37, #1b222c); color: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+    .audio-input { display: none; }
+    .audio-input.show { display: block; }
+    input[type="file"] { height: auto; min-height: 42px; padding: 8px; }
+    .edit-options { display: none; }
+    .edit-options.show { display: grid; }
+    .check-row { min-height: 38px; display: flex; align-items: center; gap: 9px; }
+    .check-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
+    .check-row label { margin: 0; }
+    .file-meta { color: var(--muted); font-size: 12px; margin-top: 6px; min-height: 18px; }
+    .backend-note { color: var(--muted); font-size: 12px; min-height: 18px; margin: -8px 0 14px; }
+    .folder-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+    .folder-picker input[readonly] { color: #c3ccd9; }
+    .folder-picker .secondary { min-height: 38px; padding: 0 13px; }
+    .folder-picker .secondary:disabled { opacity: .45; cursor: default; }
+    .folder-note { color: var(--muted); font-size: 11px; min-height: 17px; margin-top: 6px; overflow-wrap: anywhere; }
+    .network-panel { grid-column: 1 / -1; }
+    .network-panel .panel-body { padding: 18px 20px 20px; }
+    .asset-panel { grid-column: 1 / -1; }
+    .asset-panel .panel-body { padding: 18px 20px 20px; }
+    .view-network { display: none; }
+    .view-assets { display: none; }
+    body[data-view="network"] .view-studio { display: none; }
+    body[data-view="network"] .view-network { display: block; }
+    body[data-view="assets"] .view-studio, body[data-view="assets"] .view-network { display: none; }
+    body[data-view="assets"] .view-assets { display: block; }
+    .batch-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .batch-toolbar .secondary, .batch-toolbar .primary { min-height: 38px; }
+    .batch-toolbar .primary { flex: 0 0 auto; }
+    .batch-status { color: var(--muted); font-size: 12px; margin-left: auto; }
+    .batch-table-wrap { overflow: auto; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: #0d1117; }
+    .batch-table { width: 100%; min-width: 800px; border-collapse: collapse; font-size: 12px; }
+    .batch-table th { position: sticky; top: 0; z-index: 1; padding: 9px 10px; text-align: left; color: var(--muted); background: #151b23; border-bottom: 1px solid var(--line); font-weight: 650; }
+    .batch-table td { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    .batch-table tr:last-child td { border-bottom: 0; }
+    .batch-table tr.running { background: rgba(61, 220, 151, .06); }
+    .batch-table tr.warning { background: rgba(231, 183, 93, .07); }
+    .batch-table tr.error { background: rgba(237, 119, 119, .08); }
+    .batch-table .batch-name { color: var(--text); font-weight: 650; }
+    .batch-table .batch-detail { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .batch-empty { padding: 42px 20px; color: var(--muted); text-align: center; border: 1px dashed var(--line); border-radius: var(--radius-sm); }
+    .batch-quality { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .share-panel { padding: 0; }
+    .share-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .share-head strong { font-size: 13px; }
+    .share-head span { color: var(--muted); font-size: 11px; }
+    .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+    .share-actions .secondary { min-height: 36px; }
+    .share-link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 10px; }
+    .share-link-row input { color: #bdeed4; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .share-link-row .secondary { min-height: 38px; padding: 0 12px; }
+    .share-external { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+    .share-external span { color: var(--muted); font-size: 11px; }
+    .share-external .secondary { min-height: 34px; white-space: nowrap; }
+    .official-only { display: none; }
+    .audio-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .audio-tools .secondary { min-height: 38px; }
+    .quality-panel { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+    .quality-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .quality-head strong { font-size: 13px; }
+    .quality-head span { color: var(--muted); font-size: 11px; }
+    .quality-results { margin-top: 9px; display: grid; gap: 6px; }
+    .quality-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .015); }
+    .tool-group .tool-label { color: var(--muted); font-size: 11px; white-space: nowrap; font-weight: 600; letter-spacing: .3px; }
+    .tool-group input[type="number"] { width: 74px; min-width: 0; }
+    .tool-group .secondary { min-height: 34px; }
+    .tool-group select { min-height: 34px; }
+    .quality-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .quality-row.warning { color: var(--amber); border-color: #69542d; }
+    .recording { color: var(--red); border-color: var(--red); }
+    .spectrogram-block { display: none; margin-bottom: 18px; }
+    .spectrogram-block.show { display: block; }
+    .spectrogram-block > strong { display: block; margin-bottom: 8px; font-size: 12px; }
+    .spectrogram-image { display: block; width: 100%; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: #0c1015; }
+    .preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .preview-card { margin: 0; }
+    .preview-card img { width: 100%; display: block; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+    .preview-card figcaption { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .batch-downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .batch-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 9px 11px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .015); border-radius: var(--radius-sm); }
+    .batch-result audio { width: 100%; height: 34px; margin: 0; border-radius: 6px; }
+    .batch-result .download { min-height: 34px; padding: 0 10px; }
+    .batch-result > div { display: flex; align-items: center; gap: 7px; }
+    .batch-include { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
+    .slice-tool { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+    .slice-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .slice-head strong { font-size: 13px; }
+    .slice-head span { color: var(--muted); font-size: 11px; text-align: right; }
+    .slice-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .slice-controls .field { margin-bottom: 5px; }
+    .slice-controls input { min-width: 0; }
+    .slice-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .slice-actions .secondary { min-height: 38px; }
+    .slice-status { color: var(--muted); font-size: 12px; min-height: 18px; }
+    .slice-status.error { color: var(--red); }
+    .slice-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .slice-output-location { margin-top: 8px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+    .slice-list { margin-top: 10px; border-top: 1px solid var(--line-soft); }
+    .slice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
+    .slice-row audio { width: 100%; height: 36px; margin: 0; border-radius: 6px; }
+    .slice-row a { color: var(--text); text-decoration: none; white-space: nowrap; }
+    .slice-row a:hover { color: var(--green); }
+    .history-block { border-top: 1px solid var(--line-soft); margin-top: auto; }
+    .history-head { min-height: 44px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
+    .history-head strong { font-size: 12px; letter-spacing: .3px; }
+    .history-head button { border: 0; background: transparent; color: var(--muted); transition: color .15s ease; }
+    .history-head button:hover { color: var(--red); }
+    .history-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 11px 20px; border-top: 1px solid var(--line-soft); align-items: center; transition: background .12s ease; }
+    .history-row:hover { background: rgba(255, 255, 255, .02); }
+    .history-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .history-info a { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-info a:hover { color: var(--green); }
+    .history-info small { color: var(--muted); font-size: 11px; }
+    .history-actions { display: flex; gap: 4px; }
+    .history-btn { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; transition: color .15s ease, border-color .15s ease; }
+    .history-btn:hover { color: var(--text); border-color: #3a4656; }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .02);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .status-chip strong { color: var(--text); font-weight: 650; }
+    .status-chip.online { border-color: #2f5d45; color: #9fd8b8; background: rgba(61, 220, 151, .06); }
+    .status-chip.offline { border-color: #6d3a3a; color: #f0a0a0; background: rgba(237, 119, 119, .06); }
+    .status-chip.warn { border-color: #6d5630; color: #efd08a; background: rgba(231, 183, 93, .06); }
+    .status-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .panel-body { position: relative; }
+    .sticky-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      margin: 0 -20px -20px;
+      padding: 14px 20px 20px;
+      background: linear-gradient(180deg, rgba(18, 22, 28, 0), rgba(18, 22, 28, .94) 28%, rgba(18, 22, 28, 1) 48%);
+      backdrop-filter: blur(6px);
+    }
+    .sticky-actions .actions { border-top: 0; padding-top: 0; }
+    .drop-zone {
+      border: 1.5px dashed var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      background: #0e1319;
+      transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .drop-zone.dragover {
+      border-color: var(--green);
+      background: #122019;
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .drop-hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+    .progress-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .progress-meta strong { font-size: 13px; }
+    .progress-meta span { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .progress-stage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .stage-pill {
+      min-height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      background: #0e1319;
+      transition: color .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .stage-pill.active { color: #d8ffe9; border-color: #2f8f61; background: var(--green-dark); box-shadow: 0 0 10px rgba(61, 220, 151, .25); }
+    .stage-pill.done { color: #9fd8b8; border-color: #2f5d45; }
+    .history-empty { padding: 16px 20px; color: var(--muted); font-size: 12px; }
+    .history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+    .history-meta-line { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 11px; }
+    .history-meta-line span { white-space: nowrap; }
+    .history-actions { justify-content: flex-end; }
+    .name-preview { color: var(--muted); font-size: 11px; margin-top: 6px; min-height: 16px; }
+    .game-tags { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+    .game-tags-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+    .game-tags-head strong { font-size: 13px; }
+    .game-tags-head span { color: var(--muted); font-size: 11px; }
+    .result-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .kbd-hint { color: var(--muted); font-size: 11px; margin-top: 8px; }
+    .history-row small { color: var(--muted); white-space: nowrap; }
+    @media (max-width: 840px) {
+      .topbar { padding: 0 16px; }
+      .topbar-start { gap: 14px; }
+      .brand span { display: none; }
+      main { grid-template-columns: 1fr; padding: 14px; }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .topbar { padding: 0 12px; }
+      .topbar-start { gap: 8px; }
+      .brand strong { font-size: 14px; }
+      .app-tabs button { min-width: 64px; padding: 0 8px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .slice-controls { grid-template-columns: 1fr 1fr; }
+      .folder-picker { grid-template-columns: 1fr auto; }
+      .folder-picker input { grid-column: 1 / -1; }
+      .share-link-row { grid-template-columns: 1fr; }
+      .share-external { align-items: flex-start; flex-direction: column; }
+      .status span:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-start">
+      <div class="brand"><strong>CueForge Studio</strong><span>Game Audio Workstation</span></div>
+      <nav class="app-tabs" aria-label="应用页面">
+        <button id="studioTab" class="active" type="button">工作台</button>
+        <button id="assetsTab" type="button">资产批量</button>
+        <button id="networkTab" type="button">网络共享</button>
+      </nav>
+    </div>
+    <div class="status status-group"><span id="statusChip" class="status-chip warn"><i id="dot" class="dot"></i><strong id="statusText">正在连接</strong></span><span id="backendChip" class="status-chip">后端 · 检测中</span><span id="deviceChip" class="status-chip">设备 · 未知</span></div>
+  </header>
+  <main>
+    <section class="panel view-studio">
+      <div class="panel-head"><h2>生成设置</h2><span id="modelHint"></span></div>
+      <div class="panel-body">
+        <div class="mode-switch">
+          <button id="textMode" class="active" type="button">文本生成</button>
+          <button id="variationMode" type="button">音频重绘</button>
+          <button id="inpaintMode" type="button">局部重绘</button>
+          <button id="continueMode" type="button">续写</button>
+        </div>
+        <div class="field">
+          <label for="adapter">模型系列</label>
+          <select id="adapter" title="模型系列决定可用模型、参数和生成后端。当前仅接入 Stable Audio 3。">
+            <option value="stable-audio-3">Stable Audio 3</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="backend">推理后端</label>
+          <select id="backend">
+            <option value="official" selected disabled>官方 Stable Audio 3 · 加载中</option>
+            <option value="comfyui">ComfyUI · 扩展工作流</option>
+          </select>
+        </div>
+        <div id="backendNote" class="backend-note"></div>
+        <div class="field">
+          <label for="outputFolderName">统一输出文件夹</label>
+          <div class="folder-picker">
+            <input id="outputFolderName" type="text" readonly placeholder="未选择，使用应用默认目录">
+            <button id="chooseOutputFolder" class="secondary" title="选择生成音频和切片的保存目录" type="button">选择文件夹</button>
+            <button id="clearOutputFolder" class="secondary" title="恢复到应用默认输出目录" type="button" disabled>清除</button>
+          </div>
+          <div id="outputFolderNote" class="folder-note">未选择时使用应用默认目录；选择后，生成音频和智能切片都会保存到该文件夹</div>
+        </div>
+        <div class="field">
+          <label for="model">模型</label>
+          <select id="model">
+            <option value="stable_audio_3_medium.safetensors">Medium · 高质量</option>
+            <option value="stable_audio_3_small_music.safetensors">Small-Music · 音乐</option>
+            <option value="stable_audio_3_small_sfx.safetensors">Small-SFX · 音效</option>
+          </select>
+        </div>
+        <div class="preset-row">
+          <button class="preset" data-preset="music">音乐</button>
+          <button class="preset" data-preset="sfx">音效</button>
+          <button class="preset" data-preset="ambient">环境声</button>
+        </div>
+        <div id="audioInputWrap" class="field audio-input">
+          <label for="audioInput">输入音频</label>
+          <div id="audioDropZone" class="drop-zone">
+            <input id="audioInput" type="file" accept="audio/*,.wav,.flac,.mp3,.ogg,.opus,.m4a">
+            <div class="drop-hint">支持拖放音频到这里，或使用录音作为输入</div>
+            <div class="audio-tools"><button id="recordAudio" class="secondary" type="button">开始录音</button></div>
+            <div id="audioMeta" class="file-meta"></div>
+          </div>
+        </div>
+        <div id="editOptions" class="grid-3 edit-options">
+          <div class="field"><label id="maskStartLabel" for="maskStarts">起点（秒，可逗号分隔）</label><input id="maskStarts" value="4"></div>
+          <div class="field"><label id="maskEndLabel" for="maskEnds">终点（秒，可逗号分隔）</label><input id="maskEnds" value="8"></div>
+          <div class="field comfy-only"><label for="feather">边缘羽化（秒）</label><input id="feather" type="number" min="0" max="2" step="0.05" value="0.15"></div>
+        </div>
+        <div class="field">
+          <label for="prompt">Prompt</label>
+          <textarea id="prompt">A polished electronic pop track at 120 BPM, punchy drums, warm bass, bright synthesizer melody, clear arrangement, balanced stereo studio mix.</textarea>
+        </div>
+        <div class="field">
+          <label for="negative">Negative prompt</label>
+          <textarea id="negative" class="negative">harsh noise, white noise, static, clipping, distortion, low quality, silence</textarea>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="seconds" title="目标音频时长。音效通常 1-8 秒，音乐可更长。">时长（秒）</label><input id="seconds" title="目标音频时长；越长越耗显存和时间。" type="number" min="1" max="380" step="0.1" value="20"></div>
+          <div class="field"><label for="steps" title="采样步数。越高通常更稳定，但生成更慢。">Steps</label><input id="steps" title="采样步数；音效可从 8-20 开始，音乐可尝试 20-40。" type="number" min="1" max="100" value="8"></div>
+          <div class="field"><label for="cfg" title="提示词引导强度。SA3 建议保守，过高容易产生混乱噪声。">CFG</label><input id="cfg" title="提示词引导强度；音效建议 0.8-1.5，音乐建议 1.0-2.0。" type="number" min="0" max="25" step="0.1" value="1"></div>
+        </div>
+        <details>
+          <summary>高级参数</summary>
+          <div class="grid-2">
+            <div class="field"><label for="seed" title="随机种子。相同设置和 seed 通常可复现结果。">Seed（-1 随机）</label><input id="seed" title="-1 表示每次随机；固定数字可复现变体。" type="number" min="-1" value="-1"></div>
+            <div class="field comfy-only"><label for="denoise" title="输入音频编辑模式的去噪/重绘强度。">Denoise</label><input id="denoise" title="1 表示完全重绘；较低值更多保留原音频。" type="number" min="0" max="1" step="0.01" value="1"></div>
+            <div class="field comfy-only"><label for="sampler" title="采样算法，影响稳定性、速度和音色。">Sampler</label><select id="sampler" title="LCM 快速；Euler 通用；DPM++ 2M 通常更细致。"><option value="lcm">LCM</option><option value="euler">Euler</option><option value="heun">Heun</option><option value="dpmpp_2m">DPM++ 2M</option><option value="ddim">DDIM</option></select></div>
+            <div class="field comfy-only"><label for="scheduler" title="控制采样噪声调度。">Scheduler</label><select id="scheduler" title="Simple 是默认选择；Karras 常用于更平滑的结果。"><option value="simple">Simple</option><option value="sgm_uniform">SGM Uniform</option><option value="karras">Karras</option><option value="normal">Normal</option></select></div>
+            <div class="field comfy-only"><label for="format" title="导出格式。FLAC 无损，MP3/Opus 体积更小。">输出格式</label><select id="format" title="FLAC 适合后期编辑；MP3/Opus 适合运行时或快速预览。"><option value="flac">FLAC</option><option value="mp3-V0">MP3 V0</option><option value="mp3-320k">MP3 320k</option><option value="mp3-128k">MP3 128k</option><option value="opus-192k">Opus 192k</option></select></div>
+            <div class="field"><label for="batchSize" title="一次生成的独立变体数量，每个使用不同 seed。">批量数量</label><input id="batchSize" title="ComfyUI 和官方原生都支持；官方模式会顺序生成，最多 4 个。" type="number" min="1" max="4" value="1"></div>
+            <div class="field comfy-only"><label>解码</label><div class="check-row"><input id="tiledDecode" type="checkbox"><label for="tiledDecode">分块解码</label></div></div>
+            <div class="field comfy-only"><label for="tileSize">Tile size</label><input id="tileSize" type="number" min="32" max="8192" step="8" value="512"></div>
+            <div class="field comfy-only"><label for="overlap">Overlap</label><input id="overlap" type="number" min="0" max="1024" step="8" value="64"></div>
+            <div class="field comfy-only"><label for="lora">LoRA</label><select id="lora"><option value="">不使用 LoRA</option></select></div>
+            <div class="field comfy-only"><label for="loraStrength">LoRA strength</label><input id="loraStrength" type="number" min="-10" max="10" step="0.05" value="1"></div>
+            <div class="field official-only"><label for="officialSampler">官方 Sampler</label><select id="officialSampler"><option value="pingpong">Pingpong</option><option value="euler">Euler</option><option value="rk4">RK4</option><option value="dpmpp">DPM++</option></select></div>
+            <div class="field official-only"><label for="sigmaMax">Sigma max</label><input id="sigmaMax" type="number" min="0" max="1" step="0.01" value="1"></div>
+            <div class="field official-only"><label for="apgScale">APG scale</label><input id="apgScale" type="number" min="0" max="1" step="0.01" value="1"></div>
+            <div class="field official-only"><label for="durationPadding">Duration padding（秒）</label><input id="durationPadding" type="number" min="0" max="30" step="0.1" value="6"></div>
+            <div class="field official-only"><label for="initNoise">Init noise level</label><input id="initNoise" type="number" min="0.01" max="1" step="0.01" value="0.9"></div>
+            <div class="field official-only"><label for="previewEvery">Spec preview every N steps（0 关闭）</label><input id="previewEvery" type="number" min="0" max="100" step="1" value="0"></div>
+            <div class="field official-only"><label>官方输出</label><div class="check-row"><input id="cutToTotal" type="checkbox" checked><label for="cutToTotal">裁剪到目标时长</label></div></div>
+          </div>
+        </details>
+        <div class="field">
+          <label for="customName">文件名</label>
+          <div class="folder-picker">
+            <input id="customName" type="text" placeholder="根据提示词自动生成">
+            <button id="regenerateName" class="secondary" title="根据当前 Prompt 重新生成文件名" type="button">自动命名</button>
+          </div>
+          <div class="folder-note">导出、下载和切片都会使用这个名称（不含扩展名）</div>
+          <div id="namePreview" class="name-preview">未设置时使用后端默认文件名</div>
+        </div>
+        <div class="game-tags">
+          <div class="game-tags-head"><strong>游戏音频标签</strong><span>用于生成一致 Prompt、文件名和元数据</span></div>
+          <div class="grid-3">
+            <div class="field"><label for="gameCategory">类别</label><select id="gameCategory"><option value="footstep">脚步</option><option value="impact">碰撞</option><option value="weapon">武器</option><option value="ui">UI</option><option value="ambient">环境</option></select></div>
+            <div class="field"><label for="gameMaterial">材质</label><input id="gameMaterial" value="stone" placeholder="stone, sand, wood"></div>
+            <div class="field"><label for="gameAction">动作</label><input id="gameAction" value="walk" placeholder="walk, run, land"></div>
+            <div class="field"><label for="gameIntensity">力度</label><select id="gameIntensity"><option value="light">轻</option><option value="medium" selected>中</option><option value="heavy">重</option></select></div>
+            <div class="field"><label for="gameDistance">距离</label><select id="gameDistance"><option value="close">近距离</option><option value="mid" selected>中距离</option><option value="far">远距离</option></select></div>
+            <div class="field"><label for="gameVariants">变体数量</label><input id="gameVariants" type="number" min="1" max="4" value="4"></div>
+          </div>
+          <button id="applyGameTags" class="secondary" title="根据游戏音频标签生成 Prompt、负面 Prompt、文件名和批量数量" type="button">应用标签并生成 Prompt</button>
+        </div>
+        <div class="sticky-actions">
+          <div class="actions">
+            <button id="generate" class="primary" title="按当前设置提交音频生成任务">生成音频</button>
+            <button id="interrupt" class="secondary" title="停止当前生成任务" disabled>停止</button>
+          </div>
+          <div class="kbd-hint">提示：填写 Prompt 后可用 Ctrl/Cmd + Enter 快速生成</div>
+          <div id="message" class="message"></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel output-shell view-studio">
+      <div class="panel-head"><h2>输出</h2><span id="elapsed"></span></div>
+      <div id="empty" class="empty">等待生成</div>
+      <div id="progress" class="progress">
+        <div class="progress-meta"><strong>正在生成音频</strong><span id="elapsedLive">0.0 s</span></div>
+        <div class="progress-bar"><span></span></div>
+        <div id="progressText">任务已提交</div>
+        <div class="progress-stage">
+          <span id="stageQueue" class="stage-pill">排队</span>
+          <span id="stageLoad" class="stage-pill">加载模型</span>
+          <span id="stageSample" class="stage-pill">采样</span>
+          <span id="stageDecode" class="stage-pill">解码</span>
+          <span id="stageExport" class="stage-pill">导出</span>
+        </div>
+      </div>
+      <div id="result" class="result">
+        <audio id="player" controls preload="metadata"></audio>
+        <canvas id="spectrum" class="spectrum" width="720" height="180"></canvas>
+        <div id="spectrogramBlock" class="spectrogram-block">
+          <strong>官方 Mel 频谱</strong>
+          <img id="spectrogramImage" class="spectrogram-image" alt="生成音频的 Mel 频谱">
+          <div id="previewGallery" class="preview-grid"></div>
+        </div>
+        <div class="meta">
+          <div><small>模型</small><strong id="resultModel"></strong></div>
+          <div><small>Seed</small><strong id="resultSeed"></strong></div>
+          <div><small>时长</small><strong id="resultDuration"></strong></div>
+          <div><small>采样</small><strong id="resultSampling"></strong></div>
+        </div>
+        <div id="batchDownloads" class="batch-downloads"></div>
+        <div class="result-toolbar">
+          <div class="tool-group"><span class="tool-label">结果</span>
+            <a id="download" class="download" download>下载音频</a>
+            <button id="copyPrompt" class="secondary" title="复制当前正向 Prompt" type="button">复制 Prompt</button>
+          </div>
+          <div class="tool-group"><span class="tool-label">导出</span>
+            <button id="exportMetadata" class="secondary" title="下载包含 Prompt、seed 和标签的 JSON/CSV" type="button">导出元数据</button>
+            <select id="engineTarget" title="导出游戏包时生成对应引擎的事件清单或导入脚本"><option value="generic">通用包</option><option value="unity">Unity 清单</option><option value="unreal">Unreal Python 包</option><option value="wwise">Wwise 事件 CSV</option><option value="fmod">FMOD 事件 JSON</option></select>
+            <button id="exportGamePackage" class="secondary" title="打包音频、元数据和 README，适合交给 Unity、Wwise 或 FMOD" type="button">导出游戏包</button>
+          </div>
+          <div class="tool-group"><span class="tool-label">发送到</span>
+            <button id="sendInit" class="secondary" title="把当前结果作为 Init audio 发送到变体模式" type="button">Init audio</button>
+            <button id="sendInpaint" class="secondary" title="把当前结果作为 Inpaint audio 发送到局部重绘模式" type="button">Inpaint audio</button>
+          </div>
+        </div>
+        <div class="quality-panel">
+          <div class="quality-head"><strong>音频质量</strong><span id="qualityStatus">尚未检查</span></div>
+          <div class="quality-tools">
+            <div class="tool-group"><span class="tool-label">检查</span>
+              <button id="analyzeAudio" class="secondary" title="检查采样率、峰值、RMS 和削波" type="button">质量检查</button>
+              <button id="detectLoop" class="secondary" title="比较音频开头与尾部，建议环境声或机械声的 Loop 终点" type="button">检测循环点</button>
+            </div>
+            <div class="tool-group"><span class="tool-label">统一响度</span>
+              <input id="normalizeTarget" title="目标 RMS/LUFS 近似响度；游戏音效可从 -18 dB 开始。不覆盖原文件，输出新的 WAV" type="number" min="-40" max="-6" step="0.5" value="-18">
+              <button id="normalizeAudio" class="secondary" title="统一当前批量结果响度并限制峰值，生成新的 WAV 文件" type="button">响度导出</button>
+            </div>
+            <div class="tool-group"><span class="tool-label">裁剪 / 淡出</span>
+              <input id="processTrimStart" title="从每个文件开头裁掉的秒数" type="number" min="0" step="0.01" value="0" placeholder="起点">
+              <input id="processTrimEnd" title="从每个文件结尾裁掉的秒数" type="number" min="0" step="0.01" value="0" placeholder="终点">
+              <input id="processFade" title="统一淡入淡出时长（秒）" type="number" min="0" max="2" step="0.01" value="0.02" placeholder="淡入淡出">
+              <button id="processAudio" class="secondary" title="按裁剪和淡入淡出参数导出新的 WAV，不覆盖原文件" type="button">导出</button>
+            </div>
+          </div>
+          <div id="qualityResults" class="quality-results"></div>
+        </div>
+        <div class="slice-tool">
+          <div class="slice-head"><strong>智能切片</strong><span>所有导出文件保持相同采样点数</span></div>
+          <div class="slice-controls">
+            <div class="field"><label for="sliceThreshold">检测阈值（dB）</label><input id="sliceThreshold" type="number" min="-60" max="-6" step="1" value="-32"></div>
+            <div class="field"><label for="sliceSilence">最短静音（秒）</label><input id="sliceSilence" type="number" min="0.05" max="2" step="0.01" value="0.18"></div>
+            <div class="field"><label for="sliceTarget">对齐时长（秒，0 自动）</label><input id="sliceTarget" type="number" min="0" max="30" step="0.01" value="0"></div>
+            <div class="field"><label for="slicePreRoll">起音前保留（秒）</label><input id="slicePreRoll" type="number" min="0" max="0.5" step="0.005" value="0.03"></div>
+            <div class="field"><label for="sliceTail">尾音保留（秒）</label><input id="sliceTail" type="number" min="0" max="2" step="0.01" value="0.18"></div>
+            <div class="field"><label>响度</label><div class="check-row"><input id="sliceNormalize" type="checkbox" checked><label for="sliceNormalize">统一峰值</label></div></div>
+          </div>
+          <div class="slice-actions">
+            <button id="sliceAudio" class="secondary" title="检测音频事件，切成独立文件并对齐长度" type="button">切片并对齐</button>
+            <div id="sliceStatus" class="slice-status"></div>
+          </div>
+          <div id="sliceResults"></div>
+        </div>
+      </div>
+      <div class="history-block">
+        <div class="history-head"><strong>最近生成</strong><button id="clearHistory" type="button">清空</button></div>
+        <div id="historyList"></div>
+      </div>
+    </section>
+    <section class="panel asset-panel view-assets">
+      <div class="panel-head"><h2>资产批量</h2><span id="batchStatus">未导入</span></div>
+      <div class="panel-body">
+        <div class="batch-toolbar">
+          <input id="batchCsv" type="file" accept=".csv,text/csv" title="导入 CSV 资产表">
+          <button id="downloadBatchTemplate" class="secondary" title="下载可用 Excel 打开的 CSV 资产表模板" type="button">下载模板</button>
+          <button id="clearBatch" class="secondary" title="清除当前资产表和批量状态" type="button" disabled>清除</button>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="batchMaxPeak">最高峰值（dB）</label><input id="batchMaxPeak" type="number" min="-12" max="0" step="0.1" value="-1"></div>
+          <div class="field"><label for="batchMinRms">最低 RMS（dB）</label><input id="batchMinRms" type="number" min="-60" max="-3" step="0.5" value="-35"></div>
+          <div class="field"><label for="batchMaxSilence">最高静音比例（%）</label><input id="batchMaxSilence" type="number" min="0" max="100" step="1" value="70"></div>
+        </div>
+        <div class="batch-toolbar">
+          <button id="startBatch" class="primary" title="按表格顺序逐条生成，并在每条完成后自动执行质量检查" type="button" disabled>开始批量生成</button>
+          <button id="stopBatch" class="secondary" title="在当前任务结束后停止后续资产；同时请求中断正在运行的任务" type="button" disabled>停止批量</button>
+          <span id="batchProgress" class="batch-status"></span>
+        </div>
+        <div id="batchEmpty" class="batch-empty">导入 CSV 资产表后显示任务队列</div>
+        <div id="batchTableWrap" class="batch-table-wrap" hidden>
+          <table class="batch-table">
+            <thead><tr><th>#</th><th>资产</th><th>设置</th><th>生成</th><th>质量门槛</th></tr></thead>
+            <tbody id="batchRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="panel network-panel view-network">
+      <div class="panel-head"><h2>网络共享</h2><span id="shareState">仅本机</span></div>
+      <div class="panel-body">
+        <div class="share-panel">
+          <div class="grid-2">
+            <div class="field"><label for="sharePort">共享端口</label><input id="sharePort" type="number" min="1024" max="65535" value="7861"></div>
+            <div class="field"><label for="shareToken">访问口令</label><input id="shareToken" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="留空自动生成"></div>
+          </div>
+          <div class="share-actions">
+            <button id="startLanShare" class="secondary" title="启动受访问口令保护的局域网共享端口" type="button">启用局域网</button>
+            <button id="stopShare" class="secondary" title="停止局域网和外网共享，已复制的链接立即失效" type="button" disabled>停止共享</button>
+          </div>
+          <div class="share-link-row">
+            <input id="lanShareLink" type="text" readonly placeholder="启用后显示局域网链接">
+            <button id="copyLanShare" class="secondary" title="复制当前局域网共享链接" type="button" disabled>复制链接</button>
+          </div>
+          <div class="share-external">
+            <span id="tunnelState">外网隧道 · 未启动</span>
+            <div class="share-actions">
+              <button id="startTunnel" class="secondary" title="使用 Cloudflare Tunnel 创建带访问口令的外网链接" type="button" disabled>启用外网</button>
+              <button id="stopTunnel" class="secondary" title="停止外网隧道，局域网共享保持运行" type="button" disabled>停止外网</button>
+            </div>
+          </div>
+          <div class="share-link-row">
+            <input id="publicShareLink" type="text" readonly placeholder="启用外网后显示公共链接">
+            <button id="copyPublicShare" class="secondary" title="复制当前外网共享链接" type="button" disabled>复制链接</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const state = { running: false, started: 0, timer: null, seed: null, mode: 'text', backend: 'official', adapter: 'stable-audio-3', adapters: [], audioFile: null, sourceSeconds: 0, officialInstalled: false, officialReady: false, lastOutput: null, lastOutputs: [], lastSettings: null, outputPath: '', nameAutoMode: true, lastNameSuggestion: '', stage: 'queue' };
+    const batchState = { items: [], running: false, stopRequested: false, completed: 0 };
+    const presets = {
+      music: ['stable_audio_3_small_music.safetensors', 'A polished funk groove at 110 BPM, tight drums, electric bass, rhythm guitar, clear musical notes, balanced stereo studio mix.'],
+      sfx: ['stable_audio_3_small_sfx.safetensors', 'A heavy wooden door slowly creaks open in a stone hallway, rusty hinges, then closes with one deep solid slam, clean cinematic sound effect.'],
+      ambient: ['stable_audio_3_medium.safetensors', 'A peaceful forest at dawn, light wind moving through leaves, distant birds, a gentle stream, natural spatial ambience, clean field recording.']
+    };
+    let audioContext = null;
+    let analyser = null;
+    let mediaSource = null;
+    let spectrumFrame = null;
+    let mediaRecorder = null;
+    let recordingStream = null;
+    let recordedChunks = [];
+
+    function setAppView(view) {
+      const network = view === 'network';
+      const assets = view === 'assets';
+      const selected = network ? 'network' : assets ? 'assets' : 'studio';
+      document.body.dataset.view = selected;
+      $('studioTab').classList.toggle('active', selected === 'studio');
+      $('assetsTab').classList.toggle('active', assets);
+      $('networkTab').classList.toggle('active', network);
+      $('studioTab').setAttribute('aria-current', selected === 'studio' ? 'page' : 'false');
+      $('assetsTab').setAttribute('aria-current', assets ? 'page' : 'false');
+      $('networkTab').setAttribute('aria-current', network ? 'page' : 'false');
+      try { localStorage.setItem('sa3-active-view', selected); } catch {}
+    }
+
+
+    function setStatusChip(kind, text) {
+      const chip = $('statusChip');
+      chip.classList.remove('online', 'offline', 'warn');
+      chip.classList.add(kind);
+      $('statusText').textContent = text;
+    }
+
+    function setBackendChip(text) {
+      $('backendChip').textContent = text;
+    }
+
+    function setDeviceChip(text) {
+      $('deviceChip').textContent = text || '设备 · 未知';
+    }
+
+    function updateNamePreview() {
+      const name = $('customName').value.trim();
+      $('namePreview').textContent = name
+        ? '将保存为：' + name + '（多文件时追加 _01/_02）'
+        : '未设置时使用后端默认文件名';
+    }
+
+    function setProgressStage(stage) {
+      state.stage = stage;
+      const order = ['queue', 'load', 'sample', 'decode', 'export'];
+      const map = {
+        queue: 'stageQueue',
+        load: 'stageLoad',
+        sample: 'stageSample',
+        decode: 'stageDecode',
+        export: 'stageExport'
+      };
+      const activeIndex = order.indexOf(stage);
+      order.forEach((key, index) => {
+        const el = $(map[key]);
+        el.classList.toggle('active', index === activeIndex);
+        el.classList.toggle('done', index < activeIndex);
+      });
+    }
+
+    function inferProgressStage(message, settings) {
+      const text = String(message || '').toLowerCase();
+      if (!text) return settings?.backend === 'official' ? 'load' : 'sample';
+      if (text.includes('排队') || text.includes('queue') || text.includes('提交')) return 'queue';
+      if (text.includes('加载') || text.includes('初始化') || text.includes('t5') || text.includes('下载') || text.includes('模型')) return 'load';
+      if (text.includes('导出') || text.includes('保存') || text.includes('export')) return 'export';
+      if (text.includes('解码') || text.includes('decode') || text.includes('render') || text.includes('写')) return 'decode';
+      if (text.includes('采样') || text.includes('sample') || text.includes('推理') || text.includes('step')) return 'sample';
+      return state.stage || 'sample';
+    }
+
+    function downloadNameFor(output, customName, index, total) {
+      const suffix = (output.filename.split('.').pop() || 'wav').toLowerCase();
+      if (!customName) return output.filename;
+      if (total > 1) return customName + '_' + String(index + 1).padStart(2, '0') + '.' + suffix;
+      return customName + '.' + suffix;
+    }
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    function setShareMessage(text, isError = false) {
+      $('message').textContent = text;
+      $('message').classList.toggle('error', isError);
+    }
+
+    function renderShareStatus(data) {
+      const enabled = Boolean(data.enabled);
+      const lanLink = (data.lan_urls || [])[0] || '';
+      const publicLink = data.public_url || '';
+      $('shareState').textContent = enabled ? `局域网 · ${data.port}` : '仅本机';
+      $('sharePort').value = data.port || $('sharePort').value || '7861';
+      if (data.token) $('shareToken').value = data.token;
+      $('lanShareLink').value = lanLink;
+      $('publicShareLink').value = publicLink;
+      $('startLanShare').textContent = enabled ? '更新共享' : '启用局域网';
+      $('stopShare').disabled = !enabled;
+      $('copyLanShare').disabled = !lanLink;
+      $('startTunnel').disabled = !enabled || !data.tunnel_available;
+      $('stopTunnel').disabled = !data.tunnel_running;
+      if (!enabled) {
+        $('tunnelState').textContent = data.tunnel_available ? '外网隧道 · 未启动' : '外网隧道 · 未检测到 cloudflared';
+      } else if (data.tunnel_running && publicLink) {
+        $('tunnelState').textContent = '外网隧道 · 已连接';
+      } else if (data.tunnel_running) {
+        $('tunnelState').textContent = '外网隧道 · 正在连接';
+      } else {
+        $('tunnelState').textContent = data.tunnel_available ? '外网隧道 · 未启动' : '外网隧道 · 未检测到 cloudflared';
+      }
+    }
+
+    async function refreshShareStatus() {
+      try {
+        renderShareStatus(await api('/api/share/status'));
+      } catch (error) {
+        $('shareState').textContent = '共享状态不可用';
+      }
+    }
+
+    async function startLanShare() {
+      const button = $('startLanShare');
+      button.disabled = true;
+      try {
+        const data = await api('/api/share/start', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({port: +$('sharePort').value || 7861, token: $('shareToken').value.trim()})
+        });
+        renderShareStatus(data);
+        setShareMessage('局域网共享已启用');
+      } catch (error) {
+        setShareMessage(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function stopShare() {
+      try {
+        renderShareStatus(await api('/api/share/stop', {method: 'POST'}));
+        setShareMessage('网络共享已停止');
+      } catch (error) {
+        setShareMessage(error.message, true);
+      }
+    }
+
+    async function startTunnel() {
+      const button = $('startTunnel');
+      button.disabled = true;
+      try {
+        renderShareStatus(await api('/api/share/tunnel/start', {method: 'POST'}));
+        setShareMessage('外网隧道正在连接');
+      } catch (error) {
+        setShareMessage(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function stopTunnel() {
+      try {
+        renderShareStatus(await api('/api/share/tunnel/stop', {method: 'POST'}));
+        setShareMessage('外网隧道已停止');
+      } catch (error) {
+        setShareMessage(error.message, true);
+      }
+    }
+
+    async function copyShareLink(inputId) {
+      const value = $(inputId).value;
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        setShareMessage('共享链接已复制');
+      } catch (error) {
+        setShareMessage('复制失败：' + error.message, true);
+      }
+    }
+
+    function suggestNameFromPrompt(prompt) {
+      const stopWords = new Set('a an the and or with for at in on of to from by as is are was were be been being have has had do does did will would could should may might must can this that these those it its their his her our your my we you they he she clean isolated sound effect effects recording ambient foley cinematic game ready production studio mix master modern polished tight warm bright clear natural smooth gentle soft heavy light dry wet no not nor but than then first second next followed begin end start stop type only very quite such using used uses one two each every some any all both more most less least about above below after before during while until since between through across along around near into upon onto over under up down out off again further once here there where when why how what which who whom whose that enough'.split(' '));
+      const words = prompt.toLowerCase().match(/[a-z][a-z0-9-]+/g) || [];
+      const keywords = [];
+      const seen = new Set();
+      for (const w of words) {
+        if (w.length > 2 && !stopWords.has(w) && !seen.has(w)) {
+          seen.add(w);
+          keywords.push(w);
+        }
+      }
+      const selected = keywords.slice(0, 5);
+      if (!selected.length) return 'audio';
+      let name = selected.join('-');
+      name = name.replace(/[^a-zA-Z0-9一-鿿-_]/g, '').replace(/-+/g, '-').replace(/^[-_.]+|[-_.]+$/g, '');
+      return name.slice(0, 80) || 'audio';
+    }
+
+    function autoSuggestName() {
+      const prompt = $('prompt').value.trim();
+      if (!prompt) { $('customName').value = ''; state.lastNameSuggestion = ''; updateNamePreview(); return; }
+      state.lastNameSuggestion = suggestNameFromPrompt(prompt);
+      $('customName').value = state.lastNameSuggestion;
+      updateNamePreview();
+    }
+
+    function applyGameTags() {
+      const category = $('gameCategory').value;
+      const material = $('gameMaterial').value.trim().toLowerCase().replace(/\s+/g, '-');
+      const action = $('gameAction').value.trim().toLowerCase().replace(/\s+/g, '-');
+      const intensity = $('gameIntensity').value;
+      const distance = $('gameDistance').value;
+      const variants = Math.max(1, Math.min(4, Number($('gameVariants').value) || 1));
+      if (!material || !action) {
+        $('message').textContent = '请填写材质和动作';
+        $('message').classList.add('error');
+        return;
+      }
+      const categoryText = {footstep: 'footstep', impact: 'impact sound', weapon: 'weapon sound', ui: 'game UI sound', ambient: 'environmental ambience'}[category];
+      const intensityText = {light: 'light', medium: 'medium', heavy: 'heavy'}[intensity];
+      const distanceText = {close: 'close perspective', mid: 'medium distance', far: 'distant perspective'}[distance];
+      $('prompt').value = `Clean isolated ${categoryText}, ${action} on ${material}, ${intensityText} intensity, ${distanceText}, single distinct event, game-ready Foley, dry recording, no music, no voice, no reverb, clear transient, consistent timing.`;
+      $('negative').value = 'music, melody, voice, speech, harsh noise, white noise, static, clipping, distortion, multiple overlapping events, excessive reverb';
+      $('batchSize').value = String(variants);
+      if (category === 'footstep' || category === 'impact' || category === 'weapon') $('model').value = 'stable_audio_3_small_sfx.safetensors';
+      $('customName').value = `${category}_${material}_${action}_${intensity}`;
+      state.nameAutoMode = false;
+      state.lastNameSuggestion = $('customName').value;
+      updateNamePreview();
+      $('message').classList.remove('error');
+      $('message').textContent = `已应用标签 · 将生成 ${variants} 个变体`;
+    }
+
+    let nameDebounceTimer = null;
+    function debouncedSuggestName() {
+      if (nameDebounceTimer) clearTimeout(nameDebounceTimer);
+      nameDebounceTimer = setTimeout(() => {
+        if (!state.nameAutoMode) return;
+        const prompt = $('prompt').value.trim();
+        if (!prompt) { $('customName').value = ''; state.lastNameSuggestion = ''; updateNamePreview(); return; }
+        const suggestion = suggestNameFromPrompt(prompt);
+        const current = $('customName').value.trim();
+        if (!current || current === state.lastNameSuggestion) {
+          state.lastNameSuggestion = suggestion;
+          $('customName').value = suggestion;
+          updateNamePreview();
+        }
+      }, 600);
+    }
+
+    function updateOutputFolderUi(path) {
+      state.outputPath = path || '';
+      $('outputFolderName').value = state.outputPath;
+      $('clearOutputFolder').disabled = !state.outputPath;
+      $('outputFolderNote').textContent = state.outputPath
+        ? `原始生成音频和智能切片将自动保存到：${state.outputPath}`
+        : '未选择时使用应用默认目录；选择后，生成音频和智能切片都会保存到该文件夹';
+    }
+
+    async function restoreOutputFolder() {
+      try {
+        const data = await api('/api/output-folder');
+        updateOutputFolderUi(data.path || '');
+      } catch {
+        updateOutputFolderUi('');
+      }
+    }
+
+    async function chooseOutputFolder() {
+      const button = $('chooseOutputFolder');
+      button.disabled = true;
+      $('outputFolderNote').textContent = '请在弹出的 Windows 窗口中选择文件夹';
+      try {
+        const data = await api('/api/select-folder', {method: 'POST'});
+        if (data.cancelled) {
+          await restoreOutputFolder();
+          return;
+        }
+        updateOutputFolderUi(data.path || '');
+        $('message').classList.remove('error');
+        $('message').textContent = `输出文件夹已选择：${data.path}`;
+      } catch (error) {
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+        await restoreOutputFolder();
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function clearOutputFolder() {
+      try {
+        await api('/api/clear-output-folder', {method: 'POST'});
+        updateOutputFolderUi('');
+        $('message').classList.remove('error');
+        $('message').textContent = '已恢复应用默认输出目录';
+      } catch (error) {
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      }
+    }
+
+    async function saveGeneratedOutputs(outputs, customName) {
+      if (!state.outputPath) return null;
+      return api('/api/export-generated', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          output_path: state.outputPath,
+          custom_name: customName,
+          files: outputs.map(output => ({
+            filename: output.filename,
+            subfolder: output.subfolder || 'audio'
+          }))
+        })
+      });
+    }
+
+    function currentOutputs() {
+      return state.lastOutputs.length ? state.lastOutputs : (state.lastOutput ? [state.lastOutput] : []);
+    }
+
+    function selectedOutputs() {
+      const outputs = currentOutputs();
+      const checks = Array.from(document.querySelectorAll('.batch-include'));
+      if (!checks.length) return outputs;
+      const selected = checks.filter(check => check.checked).map(check => Number(check.dataset.index));
+      return selected.length ? selected.map(index => outputs[index]).filter(Boolean) : outputs;
+    }
+
+    function pauseOtherPlayers(active) {
+      document.querySelectorAll('audio').forEach(player => {
+        if (player !== active && !player.paused) player.pause();
+      });
+    }
+
+    function downloadTextFile(filename, content, type) {
+      const blob = new Blob([content], {type});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportMetadata() {
+      const outputs = currentOutputs();
+      const settings = state.lastSettings;
+      if (!outputs.length || !settings) return;
+      const rows = outputs.map((output, index) => ({
+        filename: downloadNameFor(output, settings.custom_name || '', index, outputs.length),
+        source_filename: output.filename,
+        prompt: settings.prompt || '',
+        negative_prompt: settings.negative || '',
+        model: settings.model || '',
+        backend: settings.backend || '',
+        mode: settings.mode || '',
+        seed: Number(state.seed) + index,
+        seconds: settings.seconds,
+        steps: settings.steps,
+        cfg: settings.cfg,
+        game_tags: settings.game_tags || {},
+        created_at: new Date().toISOString()
+      }));
+      downloadTextFile('audio-metadata.json', JSON.stringify(rows, null, 2), 'application/json');
+      const columns = Object.keys(rows[0]);
+      const csv = [columns.join(','), ...rows.map(row => columns.map(column => JSON.stringify(row[column] ?? '')).join(','))].join('\n');
+      downloadTextFile('audio-metadata.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
+      $('message').textContent = '已导出 JSON 和 CSV 元数据';
+    }
+
+    async function exportGamePackage() {
+      const outputs = selectedOutputs();
+      if (!outputs.length || !state.lastSettings) return;
+      const button = $('exportGamePackage');
+      button.disabled = true;
+      try {
+        const result = await api('/api/export-game-package', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            files: outputs,
+            custom_name: $('customName').value.trim() || 'game-audio',
+            settings: state.lastSettings,
+            game_tags: state.lastSettings.game_tags || {},
+            engine: $('engineTarget').value
+          })
+        });
+        const link = document.createElement('a');
+        link.href = result.url;
+        link.download = result.filename;
+        link.click();
+        $('message').textContent = `已导出游戏包 · ${result.count} 个音频`;
+      } catch (error) {
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function analyzeCurrentAudio() {
+      const outputs = currentOutputs();
+      if (!outputs.length) return;
+      const button = $('analyzeAudio');
+      button.disabled = true;
+      $('qualityStatus').textContent = '检查中';
+      $('qualityResults').innerHTML = '';
+      try {
+        const results = [];
+        for (const output of outputs) {
+          results.push(await api('/api/analyze-audio', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({filename: output.filename, subfolder: output.subfolder || 'audio'})
+          }));
+        }
+        results.forEach(result => {
+          const row = document.createElement('div');
+          row.className = 'quality-row' + (result.quality === 'warning' ? ' warning' : '');
+          const name = document.createElement('span');
+          name.textContent = result.filename;
+          const detail = document.createElement('span');
+          detail.textContent = `${result.duration}s · ${result.sample_rate} Hz · ${result.channels}ch · peak ${result.peak_db} dB · RMS ${result.rms_db} dB · clip ${result.clipped_percent}%`;
+          row.append(name, detail);
+          $('qualityResults').appendChild(row);
+        });
+        const warnings = results.filter(result => result.quality === 'warning').length;
+        $('qualityStatus').textContent = warnings ? `${warnings} 个文件需要注意` : `${results.length} 个文件正常`;
+      } catch (error) {
+        $('qualityStatus').textContent = '检查失败';
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function normalizeCurrentAudio() {
+      const outputs = currentOutputs();
+      if (!outputs.length) return;
+      const button = $('normalizeAudio');
+      button.disabled = true;
+      try {
+        const result = await api('/api/normalize-audio', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            files: outputs,
+            target_db: +$('normalizeTarget').value,
+            output_path: state.outputPath
+          })
+        });
+        $('message').classList.remove('error');
+        $('message').textContent = `已导出 ${result.count} 个统一响度 WAV · ${result.output_path}`;
+        result.files.forEach(item => {
+          const link = document.createElement('a');
+          link.href = item.url;
+          link.download = item.filename;
+          link.click();
+        });
+      } catch (error) {
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function detectCurrentLoop() {
+      const outputs = currentOutputs();
+      if (!outputs.length) return;
+      const button = $('detectLoop');
+      button.disabled = true;
+      try {
+        const rows = [];
+        for (const output of outputs) {
+          rows.push(await api('/api/detect-loop', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({filename: output.filename, subfolder: output.subfolder || 'audio'})
+          }));
+        }
+        rows.forEach(result => {
+          const row = document.createElement('div');
+          row.className = 'quality-row' + (result.confidence < 0.65 ? ' warning' : '');
+          const name = document.createElement('span');
+          name.textContent = result.filename;
+          const detail = document.createElement('span');
+          detail.textContent = `Loop ${result.loop_start.toFixed(3)}s - ${result.loop_end.toFixed(3)}s · 匹配 ${(result.confidence * 100).toFixed(1)}%`;
+          row.append(name, detail);
+          $('qualityResults').appendChild(row);
+        });
+        $('qualityStatus').textContent = '循环点检测完成';
+      } catch (error) {
+        $('qualityStatus').textContent = '循环检测失败';
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function processCurrentAudio() {
+      const outputs = currentOutputs();
+      if (!outputs.length) return;
+      const button = $('processAudio');
+      button.disabled = true;
+      try {
+        const result = await api('/api/process-audio', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            files: outputs,
+            trim_start: +$('processTrimStart').value,
+            trim_end: +$('processTrimEnd').value,
+            fade_in: +$('processFade').value,
+            fade_out: +$('processFade').value,
+            output_path: state.outputPath
+          })
+        });
+        $('message').classList.remove('error');
+        $('message').textContent = `已导出 ${result.count} 个处理后 WAV · ${result.output_path}`;
+        result.files.forEach(item => {
+          const link = document.createElement('a');
+          link.href = item.url;
+          link.download = item.filename;
+          link.click();
+        });
+      } catch (error) {
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const data = await api('/api/status');
+        $('dot').classList.add('online');
+        setStatusChip('online', '后端在线');
+        const device = (data.device || '').replace('cuda:0 ', '').split(' : ')[0] || '未知设备';
+        setDeviceChip(device);
+        renderAdapterCatalog(data.adapters || []);
+        state.officialInstalled = Boolean(data.official?.installed);
+        state.officialReady = Boolean(data.official?.ready);
+        const officialOption = $('backend').querySelector('option[value="official"]');
+        officialOption.disabled = !state.officialInstalled;
+        officialOption.textContent = !state.officialInstalled
+          ? '官方 Stable Audio 3 · 未安装依赖'
+          : state.officialReady
+            ? '官方 Stable Audio 3 · 原生推理'
+            : '官方 Stable Audio 3 · 等待 T5Gemma';
+        if (!state.officialInstalled && $('backend').value === 'official') $('backend').value = 'comfyui';
+        setBackend($('backend').value);
+        if ($('backend').value === 'official' && !state.officialReady) {
+          $('backendNote').textContent = `官方后端已安装，但缺少 ${data.official?.text_encoder_repo || 'T5Gemma'} 缓存`;
+          setBackendChip('官方后端 · 等待模型缓存');
+        } else {
+          setBackendChip($('backend').value === 'official' ? '官方后端 · 已就绪' : 'ComfyUI · 已就绪');
+        }
+        const selectedLora = $('lora').value;
+        $('lora').innerHTML = '<option value="">不使用 LoRA</option>';
+        (data.loras || []).forEach(name => {
+          const option = document.createElement('option');
+          option.value = name;
+          option.textContent = name;
+          $('lora').appendChild(option);
+        });
+        if ((data.loras || []).includes(selectedLora)) $('lora').value = selectedLora;
+        if (!state.running) $('generate').disabled = false;
+      } catch (error) {
+        $('dot').classList.remove('online');
+        setStatusChip('offline', '后端离线');
+        setDeviceChip('设备 · 未知');
+        setBackendChip('连接失败');
+        if (!state.running) $('generate').disabled = true;
+        $('backendNote').textContent = 'ComfyUI / Studio 后端离线';
+      }
+    }
+
+    function activeAdapter() {
+      return state.adapters.find(adapter => adapter.id === $('adapter').value) || state.adapters[0] || null;
+    }
+
+    function renderAdapterCatalog(adapters) {
+      const catalog = Array.isArray(adapters) && adapters.length ? adapters : [{id: 'stable-audio-3', label: 'Stable Audio 3', models: []}];
+      const previousAdapter = $('adapter').value || state.adapter;
+      state.adapters = catalog;
+      $('adapter').innerHTML = '';
+      catalog.forEach(adapter => {
+        const option = document.createElement('option');
+        option.value = adapter.id; option.textContent = adapter.label;
+        $('adapter').appendChild(option);
+      });
+      $('adapter').value = catalog.some(adapter => adapter.id === previousAdapter) ? previousAdapter : catalog[0].id;
+      state.adapter = $('adapter').value;
+      renderAdapterModels();
+    }
+
+    function renderAdapterModels() {
+      const adapter = activeAdapter();
+      const models = adapter?.models || [];
+      const previousModel = $('model').value;
+      if (models.length) {
+        $('model').innerHTML = '';
+        models.forEach(model => {
+          const option = document.createElement('option');
+          option.value = model.id; option.textContent = model.label;
+          option.dataset.maxSeconds = String(model.max_seconds || 120);
+          $('model').appendChild(option);
+        });
+        $('model').value = models.some(model => model.id === previousModel) ? previousModel : models[0].id;
+      }
+      updateModelLimit();
+    }
+
+    function setBackend(backend) {
+      state.backend = backend;
+      const official = backend === 'official';
+      document.querySelectorAll('.official-only').forEach(el => { el.style.display = official ? 'block' : 'none'; });
+      document.querySelectorAll('.comfy-only').forEach(el => { el.style.display = official ? 'none' : ''; });
+      $('steps').max = official ? '500' : '100';
+      if (+$('steps').value > +$('steps').max) $('steps').value = $('steps').max;
+      $('seconds').step = official ? '1' : '0.1';
+      if (official) $('seconds').value = String(Math.round(+$('seconds').value));
+      $('maskStartLabel').textContent = official ? 'Mask start（秒）' : '起点（秒，可逗号分隔）';
+      $('maskEndLabel').textContent = official ? 'Mask end（秒）' : '终点（秒，可逗号分隔）';
+      $('backendNote').textContent = official
+        ? '官方后端：stable-audio-tools · 原生采样器 / Init / Inpainting · 输出 WAV'
+        : 'ComfyUI 后端：支持批量、LoRA、分块解码和多区间时间编辑';
+      setBackendChip(official ? (state.officialReady ? '官方后端 · 已就绪' : '官方后端 · 检测中') : 'ComfyUI · 已就绪');
+    }
+
+    function updateModelLimit() {
+      const selected = $('model').selectedOptions[0];
+      const maxSeconds = Number(selected?.dataset.maxSeconds || ($('model').value.includes('medium') ? 380 : 120));
+      $('seconds').max = String(maxSeconds);
+      if (+$('seconds').value > +$('seconds').max) $('seconds').value = $('seconds').max;
+      $('modelHint').textContent = `最长 ${maxSeconds} 秒`;
+    }
+
+    function setRunning(running) {
+      state.running = running;
+      $('generate').disabled = running;
+      $('interrupt').disabled = !running;
+      $('empty').style.display = 'none';
+      $('progress').classList.toggle('show', running);
+      if (running) {
+        setProgressStage('queue');
+        $('elapsedLive').textContent = '0.0 s';
+      } else {
+        clearInterval(state.timer);
+      }
+    }
+
+    function payload() {
+      const data = {
+        adapter: $('adapter').value,
+        backend: state.backend,
+        mode: state.mode,
+        audio_file: state.mode === 'text' ? null : state.audioFile,
+        source_seconds: state.mode === 'text' ? 0 : state.sourceSeconds,
+        model: $('model').value,
+        prompt: $('prompt').value,
+        negative: $('negative').value,
+        custom_name: $('customName').value.trim(),
+        seconds: +$('seconds').value,
+        steps: +$('steps').value,
+        cfg: +$('cfg').value,
+        seed: $('seed').value,
+        denoise: +$('denoise').value,
+        batch_size: +$('batchSize').value,
+        mask_starts: $('maskStarts').value,
+        mask_ends: $('maskEnds').value,
+        feather_seconds: +$('feather').value,
+        tiled_decode: $('tiledDecode').checked,
+        tile_size: +$('tileSize').value,
+        overlap: +$('overlap').value,
+        lora_name: $('lora').value,
+        lora_strength: +$('loraStrength').value,
+        sampler: $('sampler').value,
+        scheduler: $('scheduler').value,
+        format: $('format').value
+      };
+      data.game_tags = {
+        category: $('gameCategory').value,
+        material: $('gameMaterial').value.trim(),
+        action: $('gameAction').value.trim(),
+        intensity: $('gameIntensity').value,
+        distance: $('gameDistance').value,
+        variants: +$('gameVariants').value
+      };
+      data.official_sampler = $('officialSampler').value;
+      data.sigma_max = +$('sigmaMax').value;
+      data.apg_scale = +$('apgScale').value;
+      data.duration_padding = +$('durationPadding').value;
+      data.init_noise_level = +$('initNoise').value;
+      data.preview_every = +$('previewEvery').value;
+      data.cut_to_seconds_total = $('cutToTotal').checked;
+      if (state.mode === 'continue' && state.sourceSeconds > 0) {
+        data.mask_starts = String(state.sourceSeconds);
+        data.mask_ends = String(data.seconds);
+      }
+      return data;
+    }
+
+    async function generate() {
+      if (state.running) return;
+      $('message').textContent = '';
+      $('message').classList.remove('error');
+      $('result').classList.remove('show');
+      $('spectrogramBlock').classList.remove('show');
+      setRunning(true);
+      state.started = Date.now();
+      state.timer = setInterval(() => {
+        const elapsed = ((Date.now() - state.started) / 1000).toFixed(1) + ' s';
+        $('elapsed').textContent = elapsed;
+        $('elapsedLive').textContent = elapsed;
+      }, 100);
+      try {
+        const settings = payload();
+        state.lastSettings = settings;
+        if (state.mode !== 'text') {
+          const file = $('audioInput').files[0];
+          if (!file) throw new Error('请选择输入音频');
+          $('progressText').textContent = '正在上传输入音频';
+          setProgressStage('queue');
+          const uploaded = await api(`/api/upload?filename=${encodeURIComponent(file.name)}`, {method: 'POST', body: file});
+          state.audioFile = uploaded.name;
+          settings.audio_file = uploaded.name;
+        }
+        $('progressText').textContent = '任务已提交，等待后端响应';
+        setProgressStage('queue');
+        const queued = await api('/api/generate', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(settings)
+        });
+        state.seed = queued.seed;
+        $('progressText').textContent = settings.backend === 'official' ? '正在加载官方模型并采样' : '模型推理与音频解码中';
+        setProgressStage(settings.backend === 'official' ? 'load' : 'sample');
+        await poll(queued.prompt_id, settings);
+      } catch (error) {
+        setRunning(false);
+        $('progress').classList.remove('show');
+        $('empty').style.display = 'grid';
+        $('empty').textContent = '生成失败';
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      }
+    }
+
+    async function waitForOutputs(id, settings, onProgress) {
+      for (;;) {
+        await new Promise(resolve => setTimeout(resolve, 850));
+        const history = await api(`/api/history?id=${encodeURIComponent(id)}`);
+        if (!history[id]) continue;
+        const entry = history[id];
+        if (entry.status?.status_str === 'error') {
+          const message = entry.status.messages?.[0]?.[1] || '任务失败';
+          throw new Error(message);
+        }
+        if (entry.status?.status_str !== 'success') {
+          if (entry.message) {
+            if (onProgress) onProgress(entry.message);
+          }
+          continue;
+        }
+        const outputs = Object.values(entry.outputs).flatMap(value => value.audio || []);
+        if (!outputs.length) throw new Error('任务没有返回音频');
+        return outputs;
+      }
+    }
+
+    async function poll(id, settings) {
+      const outputs = await waitForOutputs(id, settings, message => {
+        $('progressText').textContent = message;
+        setProgressStage(inferProgressStage(message, settings));
+      });
+      setProgressStage('export');
+      $('progressText').textContent = '正在整理输出结果';
+      await showResult(outputs, settings);
+    }
+
+    function audioUrl(output) {
+      return `/api/audio?filename=${encodeURIComponent(output.filename)}&subfolder=${encodeURIComponent(output.subfolder || 'audio')}`;
+    }
+
+    const batchColumnAliases = {
+      name: ['name', 'asset', 'filename', '资产', '文件名', '名称'],
+      category: ['category', '类别'], material: ['material', '材质'], action: ['action', '动作'],
+      intensity: ['intensity', '力度', '强度'], distance: ['distance', '距离'],
+      variants: ['variants', 'variant', '变体数量', '变体'], seconds: ['seconds', 'duration', '时长'],
+      model: ['model', '模型'], prompt: ['prompt', '提示词'], negative: ['negativeprompt', 'negative', '负面提示词'],
+      steps: ['steps', '步数'], cfg: ['cfg'], seed: ['seed', '随机种子']
+    };
+
+    function normalizedBatchKey(value) {
+      return String(value || '').replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[\s_-]/g, '');
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], cell = '', quoted = false;
+      const source = String(text || '').replace(/\r\n?/g, '\n');
+      for (let index = 0; index < source.length; index += 1) {
+        const char = source[index];
+        if (char === '"') {
+          if (quoted && source[index + 1] === '"') { cell += '"'; index += 1; }
+          else quoted = !quoted;
+        } else if (char === ',' && !quoted) { row.push(cell); cell = ''; }
+        else if (char === '\n' && !quoted) { row.push(cell); if (row.some(value => value.trim())) rows.push(row); row = []; cell = ''; }
+        else cell += char;
+      }
+      row.push(cell);
+      if (row.some(value => value.trim())) rows.push(row);
+      if (quoted) throw new Error('CSV 引号未闭合');
+      if (rows.length < 2) throw new Error('资产表至少需要标题行和一条资产');
+      const headers = rows.shift().map(normalizedBatchKey);
+      return rows.map(values => Object.fromEntries(headers.map((header, index) => [header, (values[index] || '').trim()])));
+    }
+
+    function batchValue(row, field) {
+      const aliases = batchColumnAliases[field] || [field];
+      for (const alias of aliases) {
+        const value = row[normalizedBatchKey(alias)];
+        if (value !== undefined && value !== '') return value;
+      }
+      return '';
+    }
+
+    function batchNumber(value, fallback, minimum, maximum) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? Math.max(minimum, Math.min(maximum, parsed)) : fallback;
+    }
+
+    function batchPrompt(item) {
+      if (item.prompt) return item.prompt;
+      const category = {footstep: 'footstep', impact: 'impact sound', weapon: 'weapon sound', ui: 'game UI sound', ambient: 'environmental ambience'}[item.category] || item.category || 'game sound effect';
+      return `Clean isolated ${category}, ${item.action || 'single event'} on ${item.material || 'generic surface'}, ${item.intensity} intensity, ${item.distance} perspective, game-ready Foley, dry recording, no music, no voice, no reverb.`;
+    }
+
+    function buildBatchItem(row, index) {
+      const category = batchValue(row, 'category') || 'footstep';
+      const material = batchValue(row, 'material') || 'generic';
+      const action = batchValue(row, 'action') || 'play';
+      const intensity = batchValue(row, 'intensity') || 'medium';
+      const distance = batchValue(row, 'distance') || 'mid';
+      const suppliedName = batchValue(row, 'name');
+      const name = (suppliedName || `${category}_${material}_${action}_${intensity}`).replace(/[^a-zA-Z0-9一-鿿_-]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || `asset_${index + 1}`;
+      const item = {
+        index, name, category, material, action, intensity, distance,
+        variants: Math.round(batchNumber(batchValue(row, 'variants'), 1, 1, 4)),
+        seconds: batchNumber(batchValue(row, 'seconds'), +$('seconds').value, 1, 380),
+        model: batchValue(row, 'model') || $('model').value,
+        prompt: batchValue(row, 'prompt'), negative: batchValue(row, 'negative') || $('negative').value,
+        steps: Math.round(batchNumber(batchValue(row, 'steps'), +$('steps').value, 1, 500)),
+        cfg: batchNumber(batchValue(row, 'cfg'), +$('cfg').value, 0, 25),
+        seed: batchValue(row, 'seed') || '-1', status: 'queued', detail: '等待中', outputs: [], analyses: [], quality: ''
+      };
+      item.prompt = batchPrompt(item);
+      return item;
+    }
+
+    function renderBatch() {
+      const hasItems = batchState.items.length > 0;
+      $('batchEmpty').hidden = hasItems;
+      $('batchTableWrap').hidden = !hasItems;
+      $('startBatch').disabled = !hasItems || batchState.running;
+      $('stopBatch').disabled = !batchState.running;
+      $('clearBatch').disabled = !hasItems || batchState.running;
+      if (!hasItems) { $('batchStatus').textContent = '未导入'; $('batchProgress').textContent = ''; return; }
+      $('batchStatus').textContent = batchState.running ? `进行中 · ${batchState.completed}/${batchState.items.length}` : `${batchState.items.length} 个资产`;
+      $('batchProgress').textContent = batchState.running ? (batchState.stopRequested ? '停止中' : `已完成 ${batchState.completed}/${batchState.items.length}`) : '';
+      const body = $('batchRows');
+      body.innerHTML = '';
+      batchState.items.forEach(item => {
+        const row = document.createElement('tr');
+        row.className = item.status === 'running' ? 'running' : item.status === 'warning' ? 'warning' : item.status === 'error' ? 'error' : '';
+        const ordinal = document.createElement('td'); ordinal.textContent = String(item.index + 1);
+        const name = document.createElement('td'); name.innerHTML = `<span class="batch-name"></span><span class="batch-detail"></span>`; name.children[0].textContent = item.name; name.children[1].textContent = `${item.category} · ${item.material} · ${item.action}`;
+        const config = document.createElement('td'); config.textContent = `${item.model.includes('small_sfx') ? 'SFX' : item.model.includes('small_music') ? 'Music' : 'Medium'} · ${item.seconds}s · ${item.variants} 变体`;
+        const progress = document.createElement('td'); progress.textContent = item.detail;
+        if (item.outputs.length) {
+          const links = document.createElement('span'); links.className = 'batch-detail';
+          item.outputs.forEach((output, index) => { const link = document.createElement('a'); link.href = audioUrl(output); link.download = output.filename; link.textContent = `下载 ${index + 1}`; link.style.marginRight = '8px'; links.appendChild(link); });
+          progress.appendChild(links);
+        }
+        const quality = document.createElement('td'); quality.className = 'batch-quality'; quality.textContent = item.quality || '待检查';
+        row.append(ordinal, name, config, progress, quality);
+        body.appendChild(row);
+      });
+    }
+
+    function evaluateBatchQuality(analyses) {
+      const maxPeak = +$('batchMaxPeak').value;
+      const minRms = +$('batchMinRms').value;
+      const maxSilence = +$('batchMaxSilence').value;
+      const issues = [];
+      analyses.forEach(analysis => {
+        if (analysis.clipped_percent > 0 || analysis.peak_db > maxPeak) issues.push('峰值');
+        if (analysis.rms_db < minRms) issues.push('响度');
+        if (analysis.silence_percent > maxSilence) issues.push('静音');
+      });
+      return issues.length ? `需复核 · ${[...new Set(issues)].join('、')}` : '合格';
+    }
+
+    function settingsForBatchItem(item) {
+      const settings = payload();
+      settings.mode = 'text'; settings.audio_file = null; settings.source_seconds = 0;
+      settings.custom_name = item.name; settings.model = item.model; settings.prompt = item.prompt; settings.negative = item.negative;
+      settings.seconds = item.seconds; settings.steps = item.steps; settings.cfg = item.cfg; settings.seed = item.seed; settings.batch_size = item.variants;
+      settings.game_tags = {category: item.category, material: item.material, action: item.action, intensity: item.intensity, distance: item.distance, variants: item.variants};
+      return settings;
+    }
+
+    async function importBatchCsv() {
+      const file = $('batchCsv').files[0];
+      if (!file) return;
+      try {
+        const rows = parseCsv(await file.text());
+        if (rows.length > 100) throw new Error('单次最多导入 100 条资产');
+        batchState.items = rows.map(buildBatchItem);
+        batchState.completed = 0; batchState.stopRequested = false;
+        renderBatch(); setAppView('assets');
+      } catch (error) { setShareMessage(error.message, true); }
+    }
+
+    function downloadBatchTemplate() {
+      const text = '\ufeffname,category,material,action,intensity,distance,variants,seconds,model,prompt,negative_prompt,steps,cfg\nfootstep_stone_walk_medium,footstep,stone,walk,medium,mid,4,2,stable_audio_3_small_sfx.safetensors,,,12,1.1\nimpact_wood_light,impact,wood,light,light,close,3,1.5,stable_audio_3_small_sfx.safetensors,,,12,1.0\n';
+      const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([text], {type: 'text/csv;charset=utf-8'})); link.download = 'stable-audio-assets-template.csv'; link.click(); URL.revokeObjectURL(link.href);
+    }
+
+    async function runAssetBatch() {
+      if (batchState.running || !batchState.items.length) return;
+      batchState.running = true; state.running = true; batchState.stopRequested = false; batchState.completed = batchState.items.filter(item => ['done', 'warning'].includes(item.status)).length; $('generate').disabled = true; renderBatch();
+      let lastItem = null;
+      for (const item of batchState.items) {
+        if (batchState.stopRequested) break;
+        if (['done', 'warning'].includes(item.status)) continue;
+        item.status = 'running'; item.detail = '提交中'; item.quality = ''; renderBatch();
+        const settings = settingsForBatchItem(item);
+        try {
+          const queued = await api('/api/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(settings)});
+          item.detail = '生成中'; renderBatch();
+          item.outputs = await waitForOutputs(queued.prompt_id, settings, message => { item.detail = message; renderBatch(); });
+          item.detail = '质量检查中'; renderBatch();
+          item.analyses = await Promise.all(item.outputs.map(output => api('/api/analyze-audio', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({filename: output.filename, subfolder: output.subfolder || 'audio'})})));
+          item.quality = evaluateBatchQuality(item.analyses);
+          item.status = item.quality === '合格' ? 'done' : 'warning';
+          item.detail = `已生成 ${item.outputs.length} 个文件`;
+          if (state.outputPath) await saveGeneratedOutputs(item.outputs, item.name);
+          batchState.completed += 1; lastItem = {item, settings};
+        } catch (error) { item.status = 'error'; item.detail = error.message; item.quality = '生成失败'; batchState.completed += 1; }
+        renderBatch();
+      }
+      batchState.running = false; state.running = false; $('generate').disabled = false;
+      if (lastItem) { state.lastOutput = lastItem.item.outputs[0]; state.lastOutputs = lastItem.item.outputs; state.lastSettings = lastItem.settings; }
+      renderBatch();
+    }
+
+    async function stopAssetBatch() {
+      batchState.stopRequested = true; renderBatch();
+      await api('/api/interrupt', {method: 'POST'}).catch(() => {});
+    }
+
+    function imageUrl(filename) {
+      return `/api/image?filename=${encodeURIComponent(filename)}`;
+    }
+
+    async function showResult(outputs, settings) {
+      setRunning(false);
+      $('progress').classList.remove('show');
+      const output = outputs[0];
+      state.lastOutput = output;
+      state.lastOutputs = outputs;
+      state.lastSettings = settings;
+      const customName = (settings.custom_name || '').trim();
+      const src = audioUrl(output);
+      $('player').src = src;
+      $('download').href = src;
+      $('download').download = downloadNameFor(output, customName, 0, outputs.length);
+      $('resultModel').textContent = settings.model.replace('stable_audio_3_', '').replace('.safetensors', '');
+      $('resultSeed').textContent = state.seed;
+      $('resultDuration').textContent = `${settings.seconds} 秒`;
+      $('resultSampling').textContent = settings.backend === 'official'
+        ? `${settings.steps} steps · ${settings.official_sampler} · CFG ${settings.cfg}`
+        : `${settings.steps} steps · CFG ${settings.cfg}`;
+      $('batchDownloads').innerHTML = '';
+      $('qualityResults').innerHTML = '';
+      $('qualityStatus').textContent = '尚未检查';
+      $('sliceResults').innerHTML = '';
+      $('sliceStatus').textContent = '';
+      $('sliceStatus').classList.remove('error');
+      $('previewGallery').innerHTML = '';
+      $('spectrogramBlock').classList.toggle('show', Boolean(output.spectrogram));
+      if (output.spectrogram) $('spectrogramImage').src = imageUrl(output.spectrogram);
+      (output.previews || []).forEach((preview, index) => {
+        const item = typeof preview === 'string' ? {filename: preview, label: `Preview ${index + 1}`} : preview;
+        const figure = document.createElement('figure');
+        figure.className = 'preview-card';
+        const image = document.createElement('img');
+        image.src = imageUrl(item.filename);
+        image.alt = item.label || `Step preview ${index + 1}`;
+        const caption = document.createElement('figcaption');
+        caption.textContent = item.label || `Step ${index + 1}`;
+        figure.append(image, caption);
+        $('previewGallery').appendChild(figure);
+      });
+      if (outputs.length) {
+        const batchTitle = document.createElement('div');
+        batchTitle.className = 'folder-note';
+        batchTitle.textContent = outputs.length > 1
+          ? `批量变体 · ${outputs.length} 个结果（可直接试听）`
+          : '生成结果 · 可直接试听';
+        $('batchDownloads').appendChild(batchTitle);
+        outputs.forEach((item, index) => {
+          const result = document.createElement('div');
+          result.className = 'batch-result';
+          const include = document.createElement('input');
+          include.type = 'checkbox';
+          include.className = 'batch-include';
+          include.dataset.index = String(index);
+          include.checked = true;
+          include.title = '是否纳入游戏包导出';
+          const preview = document.createElement('audio');
+          preview.controls = true;
+          preview.preload = 'metadata';
+          preview.src = audioUrl(item);
+          preview.title = `试听结果 ${index + 1}`;
+          preview.addEventListener('play', () => pauseOtherPlayers(preview));
+          const link = document.createElement('a');
+          link.className = 'download';
+          link.href = audioUrl(item);
+          link.download = downloadNameFor(item, customName, index, outputs.length);
+          link.title = `下载结果 ${index + 1}`;
+          link.textContent = `下载 ${String(index + 1).padStart(2, '0')}`;
+          const tools = document.createElement('div');
+          tools.append(include, link);
+          result.append(preview, tools);
+          $('batchDownloads').appendChild(result);
+        });
+      }
+      $('result').classList.add('show');
+      $('message').classList.remove('error');
+      $('message').textContent = '生成完成';
+      setProgressStage('export');
+      $('player').play().catch(() => {});
+      let savedInfo = null;
+      if (state.outputPath) {
+        try {
+          $('progressText').textContent = '正在导出到所选文件夹';
+          savedInfo = await saveGeneratedOutputs(outputs, customName);
+          if (savedInfo) $('message').textContent = `生成完成 · 已保存 ${savedInfo.count} 个文件到 ${savedInfo.output_path}`;
+        } catch (error) {
+          $('message').textContent = `生成完成，但自动保存失败：${error.message}`;
+          $('message').classList.add('error');
+        }
+      }
+      addHistory(outputs, settings, savedInfo);
+    }
+
+    function startSpectrum() {
+      if (!audioContext) {
+        audioContext = new AudioContext();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.82;
+        mediaSource = audioContext.createMediaElementSource($('player'));
+        mediaSource.connect(analyser);
+        analyser.connect(audioContext.destination);
+      }
+      audioContext.resume();
+      if (spectrumFrame) return;
+      const bins = new Uint8Array(analyser.frequencyBinCount);
+      const canvas = $('spectrum');
+      const ctx = canvas.getContext('2d');
+      const draw = () => {
+        spectrumFrame = requestAnimationFrame(draw);
+        analyser.getByteFrequencyData(bins);
+        ctx.fillStyle = '#111418';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const bars = 96;
+        const gap = 2;
+        const width = canvas.width / bars;
+        for (let i = 0; i < bars; i++) {
+          const index = Math.floor(Math.pow(i / bars, 1.7) * (bins.length - 1));
+          const height = Math.max(2, bins[index] / 255 * (canvas.height - 18));
+          ctx.fillStyle = i > 72 ? '#e7b75d' : '#4bc489';
+          ctx.fillRect(i * width, canvas.height - height, Math.max(1, width - gap), height);
+        }
+      };
+      draw();
+    }
+
+    function inspectInputFile(file) {
+      state.audioFile = null;
+      state.sourceSeconds = 0;
+      $('audioMeta').textContent = file ? file.name : '';
+      if (!file) return;
+      const probe = new Audio();
+      probe.onloadedmetadata = () => {
+        state.sourceSeconds = probe.duration;
+        $('audioMeta').textContent = `${file.name} · ${probe.duration.toFixed(2)} 秒`;
+        if (state.mode === 'continue' && +$('seconds').value <= probe.duration) {
+          $('seconds').value = Math.min(+$('seconds').max, Math.ceil(probe.duration + 10));
+        }
+        URL.revokeObjectURL(probe.src);
+      };
+      probe.src = URL.createObjectURL(file);
+    }
+
+    function setInputFile(file) {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      $('audioInput').files = transfer.files;
+      inspectInputFile(file);
+    }
+
+    async function sendOutputTo(mode) {
+      if (!state.lastOutput) return;
+      try {
+        $('message').textContent = '正在读取当前输出';
+        const response = await fetch(audioUrl(state.lastOutput));
+        if (!response.ok) throw new Error(`读取输出失败：HTTP ${response.status}`);
+        const blob = await response.blob();
+        const suffix = state.lastOutput.filename.split('.').pop() || 'wav';
+        const file = new File([blob], `stable-audio-output.${suffix}`, {type: blob.type || 'audio/wav'});
+        setMode(mode);
+        setInputFile(file);
+        $('message').textContent = mode === 'variation' ? '已发送到 Init audio' : '已发送到 Inpaint audio';
+      } catch (error) {
+        $('message').textContent = error.message;
+        $('message').classList.add('error');
+      }
+    }
+
+    async function sliceCurrentOutput() {
+      if (!state.lastOutput) return;
+      const button = $('sliceAudio');
+      const status = $('sliceStatus');
+      const results = $('sliceResults');
+      button.disabled = true;
+      status.classList.remove('error');
+      status.textContent = '正在检测事件并导出';
+      results.innerHTML = '';
+      try {
+        const sliced = await api('/api/slice', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            filename: state.lastOutput.filename,
+            subfolder: state.lastOutput.subfolder || 'audio',
+            custom_name: $('customName').value.trim(),
+            threshold_db: +$('sliceThreshold').value,
+            min_silence: +$('sliceSilence').value,
+            target_seconds: +$('sliceTarget').value,
+            pre_roll: +$('slicePreRoll').value,
+            tail: +$('sliceTail').value,
+            normalize: $('sliceNormalize').checked,
+            output_path: state.outputPath
+          })
+        });
+        const saved = Boolean(state.outputPath);
+        status.textContent = saved ? `切片完成 · 已保存 ${sliced.count} 个文件` : '切片完成';
+        const summary = document.createElement('div');
+        summary.className = 'slice-summary';
+        const text = document.createElement('span');
+        text.textContent = `${sliced.count} 个文件 · ${sliced.aligned_seconds.toFixed(3)} 秒/个 · ${sliced.sample_rate} Hz · ${sliced.samples_per_file} samples`;
+        const zip = document.createElement('a');
+        zip.className = 'download';
+        zip.href = sliced.zip_url;
+        zip.download = sliced.zip_name;
+        zip.textContent = '下载 ZIP';
+        summary.append(text, zip);
+        const location = document.createElement('div');
+        location.className = 'slice-output-location';
+        location.textContent = saved
+          ? `保存到所选文件夹：${sliced.output_path}`
+          : `应用缓存路径：${sliced.output_path}`;
+        const list = document.createElement('div');
+        list.className = 'slice-list';
+        sliced.files.forEach((item, index) => {
+          const row = document.createElement('div');
+          row.className = 'slice-row';
+          const player = document.createElement('audio');
+          player.controls = true;
+          player.preload = 'none';
+          player.src = item.url;
+          const link = document.createElement('a');
+          link.href = item.url;
+          link.download = item.filename;
+          link.textContent = `下载 ${String(index + 1).padStart(2, '0')}`;
+          row.append(player, link);
+          list.appendChild(row);
+        });
+        results.append(summary, location, list);
+      } catch (error) {
+        status.textContent = error.message;
+        status.classList.add('error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function toggleRecording() {
+      if (mediaRecorder?.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        recordingStream = await navigator.mediaDevices.getUserMedia({audio: true});
+        recordedChunks = [];
+        const preferred = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? {mimeType: 'audio/webm;codecs=opus'} : undefined;
+        mediaRecorder = preferred ? new MediaRecorder(recordingStream, preferred) : new MediaRecorder(recordingStream);
+        mediaRecorder.ondataavailable = event => { if (event.data.size) recordedChunks.push(event.data); };
+        mediaRecorder.onstop = () => {
+          const type = mediaRecorder.mimeType || 'audio/webm';
+          const extension = type.includes('ogg') ? 'ogg' : 'webm';
+          const blob = new Blob(recordedChunks, {type});
+          setInputFile(new File([blob], `recording-${Date.now()}.${extension}`, {type}));
+          recordingStream?.getTracks().forEach(track => track.stop());
+          recordingStream = null;
+          $('recordAudio').textContent = '开始录音';
+          $('recordAudio').classList.remove('recording');
+          $('message').textContent = '录音已作为输入音频';
+        };
+        mediaRecorder.start();
+        $('recordAudio').textContent = '停止录音';
+        $('recordAudio').classList.add('recording');
+        $('message').textContent = '正在录音';
+      } catch (error) {
+        $('message').textContent = `无法录音：${error.message}`;
+        $('message').classList.add('error');
+      }
+    }
+
+    function readHistory() {
+      try { return JSON.parse(localStorage.getItem('sa3-history') || '[]'); } catch { return []; }
+    }
+
+    function addHistory(outputs, settings, savedInfo) {
+      const customName = $('customName').value.trim();
+      const savedPath = savedInfo ? savedInfo.output_path : (state.outputPath || '');
+      const savedFiles = savedInfo ? savedInfo.files : [];
+      const records = outputs.map((output, index) => ({
+        filename: output.filename,
+        subfolder: output.subfolder || 'audio',
+        model: settings.model.replace('stable_audio_3_', '').replace('.safetensors', ''),
+        mode: settings.mode,
+        seconds: settings.seconds,
+        seed: Number(state.seed) + index,
+        created: Date.now(),
+        customName: customName,
+        savedPath: savedPath,
+        savedFile: savedFiles[index] || output.filename
+      }));
+      localStorage.setItem('sa3-history', JSON.stringify([...records, ...readHistory()].slice(0, 20)));
+      renderHistory();
+    }
+
+    function deleteHistory(index) {
+      const records = readHistory();
+      records.splice(index, 1);
+      localStorage.setItem('sa3-history', JSON.stringify(records));
+      renderHistory();
+    }
+
+    async function openHistoryFolder(path) {
+      try {
+        await api('/api/open-folder', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({path})
+        });
+        $('message').textContent = '已打开所在目录';
+      } catch (error) {
+        $('message').textContent = `打开目录失败：${error.message}`;
+        $('message').classList.add('error');
+      }
+    }
+
+    function renderHistory() {
+      const list = $('historyList');
+      list.innerHTML = '';
+      const records = readHistory();
+      if (!records.length) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = '还没有生成记录';
+        list.appendChild(empty);
+        return;
+      }
+      records.forEach((record, index) => {
+        const row = document.createElement('div');
+        row.className = 'history-row';
+        const info = document.createElement('div');
+        info.className = 'history-info';
+        const link = document.createElement('a');
+        link.href = audioUrl(record);
+        const nameLabel = record.savedFile || record.customName || record.filename;
+        link.textContent = nameLabel;
+        link.title = `${record.model} · ${record.mode} · ${record.seconds}s · seed ${record.seed}`;
+        link.addEventListener('click', event => {
+          event.preventDefault();
+          state.lastOutput = record;
+          $('empty').style.display = 'none';
+          $('progress').classList.remove('show');
+          $('player').src = link.href;
+          $('download').href = link.href;
+          $('download').download = nameLabel;
+          $('spectrogramBlock').classList.remove('show');
+          $('result').classList.add('show');
+          $('player').play().catch(() => {});
+        });
+        const meta = document.createElement('div');
+        meta.className = 'history-meta-line';
+        const created = new Date(record.created);
+        const pad = value => String(value).padStart(2, '0');
+        const stamp = `${created.getFullYear()}-${pad(created.getMonth() + 1)}-${pad(created.getDate())} ${pad(created.getHours())}:${pad(created.getMinutes())}`;
+        meta.innerHTML = `
+          <span>${record.model}</span>
+          <span>${record.seconds}s</span>
+          <span>seed ${record.seed}</span>
+          <span>${stamp}</span>
+        `;
+        info.append(link, meta);
+        const actions = document.createElement('div');
+        actions.className = 'history-actions';
+        if (record.savedPath) {
+          const openBtn = document.createElement('button');
+          openBtn.className = 'history-btn';
+          openBtn.type = 'button';
+          openBtn.textContent = '打开目录';
+          openBtn.addEventListener('click', () => openHistoryFolder(record.savedPath));
+          actions.appendChild(openBtn);
+        }
+        const delBtn = document.createElement('button');
+        delBtn.className = 'history-btn';
+        delBtn.type = 'button';
+        delBtn.textContent = '删除';
+        delBtn.addEventListener('click', () => deleteHistory(index));
+        actions.appendChild(delBtn);
+        row.append(info, actions);
+        list.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => {
+      const [model, prompt] = presets[button.dataset.preset];
+      $('model').value = model;
+      $('prompt').value = prompt;
+      updateModelLimit();
+      state.nameAutoMode = true;
+      autoSuggestName();
+    }));
+    function setMode(mode) {
+      state.mode = mode;
+      $('textMode').classList.toggle('active', mode === 'text');
+      $('variationMode').classList.toggle('active', mode === 'variation');
+      $('inpaintMode').classList.toggle('active', mode === 'inpaint');
+      $('continueMode').classList.toggle('active', mode === 'continue');
+      $('audioInputWrap').classList.toggle('show', mode !== 'text');
+      $('editOptions').classList.toggle('show', mode === 'inpaint');
+      $('denoise').value = mode === 'variation' ? '0.65' : '1';
+      if (mode === 'continue' && state.sourceSeconds > 0 && +$('seconds').value <= state.sourceSeconds) {
+        $('seconds').value = Math.min(+$('seconds').max, Math.ceil(state.sourceSeconds + 10));
+      }
+    }
+    $('textMode').addEventListener('click', () => setMode('text'));
+    $('variationMode').addEventListener('click', () => setMode('variation'));
+    $('inpaintMode').addEventListener('click', () => setMode('inpaint'));
+    $('continueMode').addEventListener('click', () => setMode('continue'));
+    $('studioTab').addEventListener('click', () => setAppView('studio'));
+    $('assetsTab').addEventListener('click', () => setAppView('assets'));
+    $('networkTab').addEventListener('click', () => setAppView('network'));
+    $('audioInput').addEventListener('change', () => inspectInputFile($('audioInput').files[0]));
+    $('recordAudio').addEventListener('click', toggleRecording);
+    $('sendInit').addEventListener('click', () => sendOutputTo('variation'));
+    $('sendInpaint').addEventListener('click', () => sendOutputTo('inpaint'));
+    $('sliceAudio').addEventListener('click', sliceCurrentOutput);
+    $('chooseOutputFolder').addEventListener('click', chooseOutputFolder);
+    $('clearOutputFolder').addEventListener('click', clearOutputFolder);
+    $('startLanShare').addEventListener('click', startLanShare);
+    $('stopShare').addEventListener('click', stopShare);
+    $('startTunnel').addEventListener('click', startTunnel);
+    $('stopTunnel').addEventListener('click', stopTunnel);
+    $('copyLanShare').addEventListener('click', () => copyShareLink('lanShareLink'));
+    $('copyPublicShare').addEventListener('click', () => copyShareLink('publicShareLink'));
+    $('batchCsv').addEventListener('change', importBatchCsv);
+    $('downloadBatchTemplate').addEventListener('click', downloadBatchTemplate);
+    $('clearBatch').addEventListener('click', () => { if (!batchState.running) { batchState.items = []; batchState.completed = 0; $('batchCsv').value = ''; renderBatch(); } });
+    $('startBatch').addEventListener('click', runAssetBatch);
+    $('stopBatch').addEventListener('click', stopAssetBatch);
+    $('clearHistory').addEventListener('click', () => { localStorage.removeItem('sa3-history'); renderHistory(); });
+    $('model').addEventListener('change', updateModelLimit);
+    $('adapter').addEventListener('change', () => { state.adapter = $('adapter').value; renderAdapterModels(); setBackend($('backend').value); });
+    $('backend').addEventListener('change', () => setBackend($('backend').value));
+    $('prompt').addEventListener('input', debouncedSuggestName);
+    $('customName').addEventListener('input', () => { state.nameAutoMode = false; updateNamePreview(); });
+    $('regenerateName').addEventListener('click', () => { state.nameAutoMode = true; autoSuggestName(); });
+    $('applyGameTags').addEventListener('click', applyGameTags);
+    $('generate').addEventListener('click', generate);
+    $('exportMetadata').addEventListener('click', exportMetadata);
+    $('exportGamePackage').addEventListener('click', exportGamePackage);
+    $('analyzeAudio').addEventListener('click', analyzeCurrentAudio);
+    $('normalizeAudio').addEventListener('click', normalizeCurrentAudio);
+    $('detectLoop').addEventListener('click', detectCurrentLoop);
+    $('processAudio').addEventListener('click', processCurrentAudio);
+    $('copyPrompt').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('prompt').value);
+        $('message').classList.remove('error');
+        $('message').textContent = 'Prompt 已复制';
+      } catch (error) {
+        $('message').textContent = '复制失败：' + error.message;
+        $('message').classList.add('error');
+      }
+    });
+    $('player').addEventListener('play', startSpectrum);
+    $('player').addEventListener('play', () => pauseOtherPlayers($('player')));
+    const dropZone = $('audioDropZone');
+    ['dragenter', 'dragover'].forEach(type => {
+      dropZone.addEventListener(type, event => {
+        event.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(type => {
+      dropZone.addEventListener(type, event => {
+        event.preventDefault();
+        dropZone.classList.remove('dragover');
+      });
+    });
+    dropZone.addEventListener('drop', event => {
+      const file = event.dataTransfer?.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('audio/') && !/\.(wav|flac|mp3|ogg|opus|m4a)$/i.test(file.name)) {
+        $('message').textContent = '请拖入音频文件';
+        $('message').classList.add('error');
+        return;
+      }
+      setMode(state.mode === 'text' ? 'variation' : state.mode);
+      setInputFile(file);
+      $('message').classList.remove('error');
+      $('message').textContent = '已载入拖入的音频文件';
+    });
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !state.running && !$('generate').disabled) {
+        event.preventDefault();
+        generate();
+      }
+    });
+    $('interrupt').addEventListener('click', async () => {
+      await api('/api/interrupt', {method: 'POST'}).catch(() => {});
+      setRunning(false);
+      $('progress').classList.remove('show');
+      $('empty').style.display = 'grid';
+      $('empty').textContent = '任务已停止';
+    });
+    function loadFromUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('share_token')) {
+        params.delete('share_token');
+        const nextUrl = window.location.pathname + (params.size ? `?${params}` : '') + window.location.hash;
+        if (history.replaceState) history.replaceState(null, '', nextUrl);
+      }
+      if (params.has('prompt')) {
+        $('prompt').value = params.get('prompt') || '';
+        $('negative').value = params.get('negative') || '';
+        const adapter = params.get('adapter');
+        if (adapter && Array.from($('adapter').options).some(option => option.value === adapter)) {
+          $('adapter').value = adapter;
+          state.adapter = adapter;
+        }
+        const model = params.get('model');
+        if (model) {
+          const option = Array.from($('model').options).find(o => o.value === model || o.value.includes(model));
+          if (option) $('model').value = option.value;
+        }
+        const seconds = params.get('seconds');
+        if (seconds) $('seconds').value = seconds;
+        const backend = params.get('backend');
+        if (backend) $('backend').value = backend;
+        const steps = params.get('steps');
+        if (steps) $('steps').value = steps;
+        const cfg = params.get('cfg');
+        if (cfg) $('cfg').value = cfg;
+        const seed = params.get('seed');
+        if (seed) $('seed').value = seed;
+        const sampler = params.get('sampler');
+        if (sampler && Array.from($('sampler').options).some(option => option.value === sampler)) $('sampler').value = sampler;
+        const scheduler = params.get('scheduler');
+        if (scheduler && Array.from($('scheduler').options).some(option => option.value === scheduler)) $('scheduler').value = scheduler;
+        const officialSampler = params.get('officialSampler');
+        if (officialSampler && Array.from($('officialSampler').options).some(option => option.value === officialSampler)) $('officialSampler').value = officialSampler;
+        const sigmaMax = params.get('sigmaMax');
+        if (sigmaMax) $('sigmaMax').value = sigmaMax;
+        const apgScale = params.get('apgScale');
+        if (apgScale) $('apgScale').value = apgScale;
+        const durationPadding = params.get('durationPadding');
+        if (durationPadding) $('durationPadding').value = durationPadding;
+        const initNoise = params.get('initNoise');
+        if (initNoise) $('initNoise').value = initNoise;
+        const previewEvery = params.get('previewEvery');
+        if (previewEvery) $('previewEvery').value = previewEvery;
+        const cutToTotal = params.get('cutToTotal');
+        if (cutToTotal !== null) $('cutToTotal').checked = cutToTotal !== '0' && cutToTotal !== 'false';
+        const batchSize = params.get('batchSize');
+        if (batchSize) $('batchSize').value = batchSize;
+        const format = params.get('format');
+        if (format && Array.from($('format').options).some(option => option.value === format)) $('format').value = format;
+        const customName = params.get('customName');
+        if (customName) {
+          $('customName').value = customName;
+          state.nameAutoMode = false;
+        } else {
+          state.nameAutoMode = true;
+          autoSuggestName();
+        }
+        const auto = params.get('auto') === '1';
+        updateModelLimit();
+        setBackend($('backend').value);
+        if (auto) {
+          setTimeout(() => generate(), 300);
+        }
+        if (history.replaceState) history.replaceState(null, '', window.location.pathname);
+        return true;
+      }
+      return false;
+    }
+
+    const requestedView = new URLSearchParams(window.location.search).get('view');
+    updateModelLimit();
+    loadFromUrlParams();
+    let savedView = 'studio';
+    try { savedView = localStorage.getItem('sa3-active-view') || 'studio'; } catch {}
+    setAppView(['studio', 'assets', 'network'].includes(requestedView) ? requestedView : ['assets', 'network'].includes(savedView) ? savedView : 'studio');
+    setBackend($('backend').value || 'official');
+    updateNamePreview();
+    setStatusChip('warn', '正在连接');
+    setBackendChip('后端 · 检测中');
+    setDeviceChip('设备 · 检测中');
+    refreshStatus();
+    restoreOutputFolder();
+    refreshShareStatus();
+    renderHistory();
+    setInterval(refreshStatus, 10000);
+    setInterval(refreshShareStatus, 5000);
+  </script>
+</body>
+</html>

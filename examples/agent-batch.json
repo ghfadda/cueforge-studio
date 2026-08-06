@@ -1,0 +1,21 @@
+{
+  "quality_gate": {
+    "max_peak_db": -1,
+    "min_rms_db": -35,
+    "max_silence_percent": 70
+  },
+  "items": [
+    {
+      "backend": "official",
+      "model": "stable_audio_3_small_sfx.safetensors",
+      "prompt": "Dry isolated footstep on stone pavement, medium pace, close perspective, game-ready Foley, no music, no voice, no reverb.",
+      "negative": "wooden sound, heavy thud, music, voice, reverb, distortion",
+      "custom_name": "footstep_stone_walk_01",
+      "seconds": 2,
+      "steps": 12,
+      "cfg": 1.1,
+      "seed": -1,
+      "batch_size": 4
+    }
+  ]
+}

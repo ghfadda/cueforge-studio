@@ -1,0 +1,30 @@
+# Python and local configuration
+__pycache__/
+*.py[cod]
+.venv/
+.env
+agent_api.json
+output_folder.json
+
+# Generated media and temporary work
+official_outputs/
+official_inputs/
+sliced_outputs/
+exports/
+*.wav
+*.flac
+*.mp3
+*.opus
+*.png
+*.zip
+
+# Hugging Face and runtime logs
+.cache/
+huggingface/
+*.log
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

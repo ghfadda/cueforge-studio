@@ -1,0 +1,4 @@
+# Runtime dependencies for the Studio web app and its tests.
+# Install these into the same Python environment used by ComfyUI.
+numpy>=1.26,<2
+soundfile>=0.12
